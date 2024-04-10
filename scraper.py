@@ -8,6 +8,9 @@ artcl_num = "0013"
 START_MARKER = "<!-- mode=normal -->"
 END_MARKER = "<!-- NEWIMAGE2 -->"
 
+acceptable_tags = {'b'} #'i', 'em', 'strong' also?
+tag_replace_string = {'b':"entry:"}
+
 def get_url(base_url, artcl_num):
     return base_url + artcl_num + ".html"
     
@@ -15,7 +18,7 @@ def get_url(base_url, artcl_num):
 #TODO: Currently, the parser does not preserve boldened text
 def scraper():
     get_new_article = True
-    while get_new_article
+    while get_new_article:
         url = get_url(uggleupplagan_base_url, artcl_num)
 
         request_response = requests.get(url)
@@ -27,28 +30,28 @@ def scraper():
         text = request_response.text
 
         #TODO: code for increasing article number in the format of 4 digits with leading zeros
-        
+        start = text.find(START_MARKER)
+        end = text.find(END_MARKER)
+        if start != -1 and end != -1:            
+            text = text[start:end]
+        else:
+            print("Error in finding start and end markers")
+
         
         #HTML parsing
         soup = BeautifulSoup(text, 'html.parser')
-        bold_tags = soup.find_all(['b', 'strong']) 
-        for tag in bold_tags:
-            tag.replace_with(f"*{b.text*"})
-        parsed_text = soup.get_text(separator = '\n', strip=True)
+        elements = soup.find_all(True) 
+        for tag in elements:
+            if tag.name not in acceptable_tags:
+                tag.decompose()
+            else:
+                tag.replace_with(tag_replace_string[tag.name] + tag.text)
+        parsed_text = soup.get_text(separator = '\n')
         
-        start = text.find(START_MARKER)
-        end = text.find(END_MARKER)
-
-        if start != -1 and end != -1:
-            start += len(START_MARKER)
-            end -= len(END_MARKER)
-
-            parsed_text = parsed_text[start:end]
-            print(parsed_text)
-        else:
-            print("Error in finding start and end markers")
+        with open("html.txt", 'w') as f:
+            f.write(parsed_text)
+            print("gets here")
         
-    
-
-    
     return 0
+
+scraper()
