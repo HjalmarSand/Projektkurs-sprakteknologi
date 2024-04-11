@@ -1,17 +1,24 @@
 with open("html.txt", 'r', encoding='utf-8') as file:
     # Initialize an empty list to hold processed lines
     processed_lines = []
+    newline_count = 0
 
     # Loop through each line, checking if it's empty or not
     for line in file.readlines():
         if line.strip():  # If the line is not empty (ignoring whitespace)
             # Add the non-empty line to the list, ensuring it ends with a space for proper joining
-            processed_lines.append(line)
+            if newline_count > 1 and line.startswith("entry:"):
+                processed_lines.append('\n' + line)
+            else:
+                processed_lines.append(line)
+            newline_count = 0
         else:  # If the line is empty, it indicates a paragraph break
-            # Ensure the last non-empty line ends with a newline character to preserve paragraph breaks
-            processed_lines[-1] = processed_lines[-1] + '\n'
+            newline_count += 1
 
     # Join the processed lines, adding a space between lines that are part of the same paragraph
     processed_text = ' '.join(processed_lines)
 
-    print(processed_text)
+    with open("processed_HTML_text.txt", 'w', encoding='utf-8') as output_file:
+        output_file.write(processed_text)
+
+    #print(processed_text)
