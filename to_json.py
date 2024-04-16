@@ -24,6 +24,7 @@ with open(TEXT_FROM, 'r') as file:
                 # Create a dictionary for the current entry and adds it to a list
                 entry_dict = {"entryid": entryíd, "entryword": entry_name, "text": text.strip(), "type": 0, "qid" : 0} 
                 entries.append(entry_dict)
+        
 
 with open(TEXT_TO, 'w') as json_file:
     json.dump(entries, json_file, indent=4)
