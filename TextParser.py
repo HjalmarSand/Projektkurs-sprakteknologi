@@ -1,13 +1,15 @@
-with open("html.txt", 'r', encoding='utf-8') as file:
+with open("clean_html.txt", 'r', encoding='utf-8') as file:
     # Initialize an empty list to hold processed lines
     processed_lines = []
     newline_count = 0
+    entry_index_on_page = 0
 
     # Loop through each line, checking if it's empty or not
     for line in file.readlines():
         if line.strip():  # If the line is not empty (ignoring whitespace)
             # Add the non-empty line to the list, ensuring it ends with a space for proper joining
             if newline_count > 1 and line.startswith("entry:"):
+
                 processed_lines.append('\n' + line)
             else:
                 processed_lines.append(line)
