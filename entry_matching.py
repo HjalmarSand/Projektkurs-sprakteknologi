@@ -1,8 +1,7 @@
 #A file that takes two JSON files of real world ecyklopedia entries and compares and finds the best matches using Qdrant
 import json
-from qdrant_client import QdrantClient
-from sentence_transformers import SentenceTransformer
-from qdrant_client.http.models import CollectionConfig,VectorParams,Distance
+from qdrant_client import QdrantClient, models
+from qdrant_client.http.models import CollectionConfig,VectorParams,Distance,Batch
 from transformers import AutoModel,AutoTokenizer,TFAutoModel
 import torch
 
@@ -26,7 +25,7 @@ model = AutoModel.from_pretrained('KB/bert-base-swedish-cased')
 #model = TFAutoModel.from_pretrained('KB/bert-base-swedish-cased')
 
 # Function to encode texts
-def encode_texts(text_list, tokenizer, model):
+def encode_texts(text_list, tokenizer = tok, model = model):
     encoded_inputs = tokenizer(text_list, padding=True, truncation=True, return_tensors="pt", max_length=512)
     with torch.no_grad():
         outputs = model(**encoded_inputs)
@@ -38,7 +37,7 @@ def encode_texts(text_list, tokenizer, model):
 texts2 = [entry['text'] for entry in dictionary2 if 'text' in entry]
 embeddings2 = encode_texts(texts2, tok, model)
 texts3 = [entry['text'] for entry in dictionary3 if 'text' in entry]
-embeddings3 = encode_texts(texts3)
+embeddings3 = encode_texts(texts3, tok, model)
 
 if RUN_OFFLINE:
     client = QdrantClient(host="localhost", port=6333)
@@ -48,9 +47,26 @@ else:
     api_key="FT2ENWBA1WzuWIUsoPb9TV6ph4XWEzGSUmjPbzgbAoahvOXq0bH5hA",
     )
 
-collection_name = "my-collection"
-if not client.collections.has(collection_name):
-    client.collections.create(
+
+collection_name = "my_new_collection"
+vector_params = VectorParams(size=768, distance=Distance.COSINE)
+if collection_name not in client.list_collections().collections:
+    # Create the collection
+    client.recreate_collection(
         collection_name=collection_name,
-        vectors_config=VectorParams(size=768, distance=Distance.COSINE)  # Confirm the vector size
+        vector_params=vector_params
     )
+    print(f"Collection '{collection_name}' created successfully.")
+else:
+    print(f"Collection '{collection_name}' already exists.")
+
+client.upsert(
+    collection_name = "my-collection",
+    points = Batch(
+        ids = list(range(1, len(embeddings2) + 1)),
+
+        payload = [],
+        
+        vectors = embeddings2.tolist()
+    )
+)
