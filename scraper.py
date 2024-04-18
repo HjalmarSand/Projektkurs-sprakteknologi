@@ -1,7 +1,7 @@
 import requests
 import re
+import json
 from bs4 import BeautifulSoup
-import argparse
 
 # Setup
 base_url = "https://runeberg.org/nfba/"
@@ -26,7 +26,12 @@ def scrapeVolume2Page(page_text, all_text, artcl_num):
     return all_text
 
 def scrapeVolume4Page(page_text, all_text, artcl_num):
-    return ...
+    with open("test.txt", 'a', encoding='utf-8') as output_file:
+            output_file.write(page_text)
+
+    exit()
+
+    return 0
 
 def scraper(volume):
     if volume == "2":
@@ -71,8 +76,78 @@ def scraper(volume):
     cleaned_text = soup.get_text(separator='\n')
 
     # Write the cleaned text to a file
-    with open("scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
+    with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
         f.write(cleaned_text)
 
     return cleaned_text
+
+def text_formater(volume):
+    with open("data/scraped_volume" + volume + ".txt", 'r', encoding='utf-8') as file:
+        # Initialize an empty list to hold processed lines
+        processed_lines = []
+        newline_count = 0
+        entry_index_on_page = 0
+
+        # Loop through each line, checking if it's empty or not
+        for line in file.readlines():
+            if line.strip():  # If the line is not empty (ignoring whitespace)
+                # Add the non-empty line to the list, ensuring it ends with a space for proper joining
+                if newline_count > 1 and line.startswith("entry:"):
+
+                    processed_lines.append('\n' + line)
+                else:
+                    processed_lines.append(line)
+                newline_count = 0
+            else:  # If the line is empty, it indicates a paragraph break
+                newline_count += 1
+
+        # Join the processed lines, adding a space between lines that are part of the same paragraph
+        processed_text = ' '.join(processed_lines)
+
+        with open("data/scraped_formated_volume"  + volume + ".txt", 'w', encoding='utf-8') as output_file:
+            output_file.write(processed_text)
+
+        #print(processed_text)
+
+def to_json(volume):
+    entries = {}
+
+    with open("data/scraped_formated_volume"  + volume + ".txt", 'r', encoding='utf-8') as file:
+        lines = file.readlines()
+
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        if line.startswith("entry:"):
+            words = line.split()
+            entry = words[1]
+            entry_id = words[2]
+            
+            if entry not in entries:
+                text = entry + ' ' + ' '.join(words[3:])
+                i += 1
+
+                # Collect additional lines until text exceeds 200 characters or another entry is started
+                while i < len(lines) and not lines[i].strip().startswith("entry:"):
+                    additional_text = lines[i].strip()
+                    if len(text) + len(additional_text) + 1 <= 200:
+                        text += " " + additional_text
+                    else:
+                        text += " " + additional_text[:200 - len(text)]
+                        break
+                    i += 1
+                i -= 1  # Adjust index to check the next line in the next iteration
+                
+                entries[entry] = {
+                    "entry_id": entry_id,
+                    "entry": entry,
+                    "text": text,
+                    "qid": "0",  # assuming qid needs to be determined or updated later
+                    "type": "0"  # assuming type needs to be determined or updated later
+                }
+        i += 1
+
+    with open("data/entries_JSON_volume" + volume + ".json", 'w', encoding='utf-8') as json_file:
+        json.dump(entries, json_file, indent=4, ensure_ascii=False)
+
 

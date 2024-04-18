@@ -1,15 +1,16 @@
 import argparse
-from scraper import scraper
-from text_formater import text_formater
-from to_json import to_json
+from scraper import scraper, text_formater, to_json
 
 def main():
     parser = argparse.ArgumentParser(description="Scrape and process articles from runeberg.org.")
     parser.add_argument("volume", type=str, help="The starting article number to scrape")
+    parser.add_argument("new_scrape", type=bool, help="Whether to redownload the articles or not")
+
     args = parser.parse_args()
 
     #Scraping the requested volume
-    scraper(args.volume)
+    if args.new_scrape:
+        scraper(args.volume)
 
     #Formatting the text to prepare it for JSON-conversion
     text_formater(args.volume)
