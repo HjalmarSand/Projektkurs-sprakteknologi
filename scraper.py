@@ -3,15 +3,15 @@ import re
 import json
 from bs4 import BeautifulSoup
 
-# Setup
-base_url = "https://runeberg.org/nfba/"
-regex_pattern = r'^<br><b>(.*?)</b>'
-
-
 def get_url(base_url, artcl_num):
     return f"{base_url}{artcl_num}.html"
 
 def scrapeVolume2Page(page_text, all_text, artcl_num):
+    regex_pattern = r'^<br><b>(.*?)</b>'
+    start, end = page_text.find("<!-- mode=normal -->"), page_text.find("<!-- NEWIMAGE2 -->")
+    if start != -1 and end != -1:
+        page_text = page_text[start:end]
+
     entry_on_page = 0
     for line in page_text.splitlines():
             matches_in_line = list(re.finditer(regex_pattern, line))
@@ -25,18 +25,66 @@ def scrapeVolume2Page(page_text, all_text, artcl_num):
                 all_text += line + '\n'
     return all_text
 
+def get_entries_from_index_on_page_volume_4(page_text):
+    regex_pattern = r'\-\s*([^,]+)'
+    record_words = False
+    entries_on_page = []
+
+    for line in page_text.splitlines():
+        # Finding entry words from page indexer if index line found
+        if record_words:
+            if line.startswith(" - "):
+                match = re.search(regex_pattern, line)
+                if match:
+                    entries_on_page.append(match.group(1).strip())
+            else:
+                # Here we must have found all the entries on this page
+                return entries_on_page
+
+        # Finding the index line, preparing for entry extraction
+        if line.startswith("- <b>On this page / på denna sida</b>"):
+            record_words = True
+
 def scrapeVolume4Page(page_text, all_text, artcl_num):
-    with open("test.txt", 'a', encoding='utf-8') as output_file:
-            output_file.write(page_text)
+    entries_on_page = get_entries_from_index_on_page_volume_4(page_text)
+    entry_on_page = 0
 
-    exit()
+    start, end = page_text.find("<!-- mode=normal -->") + len("<!-- mode=normal -->"), page_text.find("<!-- NEWIMAGE2 -->")
+    if start != -1 and end != -1:
+        page_text = "<br>" + page_text[start:end]
 
-    return 0
+    for line in page_text.splitlines():
+        # TODO: Remove, only for debugging
+        entry_we_look_for = (entries_on_page[entry_on_page],entries_on_page[entry_on_page + 1])
+
+        # TODO: I just realized that in the indexes they dont repeat the entry word if they have several descriptions for it
+        # This means that I need to expect that each entry word can appear multiple times
+        # A pattern I should look for is expecting all multiples of entry words to follow eachother
+        # So I should look for the current entry word and the next one in each line. I could also just check to see if 
+        # any of the entry words begin on a line, but maybe performance would be too poor?
+
+        # TODO: Sometimes there are issues with the index having for example a.a. while the entry word is ä.ä. 
+        # I will naively assume that this is only a problem with letters that have dots on them, and process a word without dots
+        # to find a match 
+        for i in range(entry_on_page,entry_on_page + 2):
+            if line.startswith("<br>" + entries_on_page[i] + " ") or line.startswith("<br>" + entries_on_page[i] + ","):
+                modified_line = re.sub("<br>" + entries_on_page[i], f"entry: {entries_on_page[i]} {artcl_num}_{i}", line)
+                all_text += modified_line + '\n'
+
+                # We need this because if we have found an entry matching with the next entry word, we need to increment the entry_on_page
+                if i == entry_on_page + 1:
+                    entry_on_page += 1
+            else:
+                all_text += line + '\n'
+        
+    return all_text
 
 def scraper(volume):
     if volume == "2":
+        base_url = "https://runeberg.org/nfba/"
         artcl_num = "0013"
     elif volume == "4":
+        base_url = "https://runeberg.org/nffa/"
         artcl_num = "0011"
     else:
         print("Invalid volume number. Please enter either '2' or '4'.")
@@ -52,9 +100,6 @@ def scraper(volume):
 
         text = response.text
         # Extract specific part
-        start, end = text.find("<!-- mode=normal -->"), text.find("<!-- NEWIMAGE2 -->")
-        if start != -1 and end != -1:
-            text = text[start:end]
 
         # Process each line
         if volume == "2":
@@ -151,3 +196,4 @@ def to_json(volume):
         json.dump(entries, json_file, indent=4, ensure_ascii=False)
 
 
+scraper("4")
