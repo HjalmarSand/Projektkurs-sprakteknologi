@@ -15,7 +15,7 @@ REALENCYKLOPEDI
 
 
 
-entry: A 0013 0 är den första bokstafven i det vanliga
+entry: A 0013_0 är den första bokstafven i det vanliga
 
 europeisk-latinska alfabetet. Dess äldsta kända,
 
@@ -756,7 +756,7 @@ ad
 för 5 à 6 år sedan.
 
 
-entry: Aa 0014 1 (utt. ā; 
+entry: Aa 0014_1 (utt. ā; 
 Ach
  l. 
 Aach
@@ -804,7 +804,7 @@ Amalgam
  (se d. o.).
 
 
-entry: Aabenraa 0014 2 [åbenrå], ty. 
+entry: Aabenraa 0014_2 [åbenrå], ty. 
 Apenrade
 , stad i
 
@@ -851,7 +851,7 @@ Aa
 .
 
 
-entry: Aachen 0014 3 [ak-]. 1. Regeringsområde i preussiska
+entry: Aachen 0014_3 [ak-]. 1. Regeringsområde i preussiska
 
 Rhenprovinsen, 4,155 kvkm. med 614,964 inv. (1900).
 
@@ -962,7 +962,7 @@ museum.
 J. F. N.
 
 
-entry: Aachen 0015 4 [aken], 
+entry: Aachen 0015_4 [aken], 
 Hans von
 , tysk målare, f. 1552 i Köln
 
@@ -1025,7 +1025,7 @@ Anno ærae vulgaris
 (lat.), året efter den vanliga tidräkningen.
 
 
-entry: Aagaard 0015 5 [ågår]. 
+entry: Aagaard 0015_5 [ågår]. 
 Karl Frederik
 , dansk målare, f. i
 
@@ -1052,7 +1052,7 @@ Johan Peter A
 var en framstående xylograf.
 
 
-entry: Aagesen 0015 6 [åg-], 
+entry: Aagesen 0015_6 [åg-], 
 Andreas
 , dansk rättslärd,
 
@@ -1095,7 +1095,7 @@ privatret
 E. EBG.
 
 
-entry: Aagesön 0015 7 [åg-], 
+entry: Aagesön 0015_7 [åg-], 
 Svend
  (lat. 
 Sveno Agonis
@@ -1138,12 +1138,12 @@ A:s historia utgafs af R. Th. Fenger 1842.
 E. EBG.
 
 
-entry: Aak 0015 8 [ak], holl., ett slags lastpråm eller
+entry: Aak 0015_8 [ak], holl., ett slags lastpråm eller
 
 flatbottnadt fartyg, som begagnas på Rhen.
 
 
-entry: Aakirkeby 0015 9 [å-] l. 
+entry: Aakirkeby 0015_9 [å-] l. 
 Åkirkeby
 , stad på Bornholm. 1,176
 
@@ -1167,7 +1167,7 @@ mellan Skagen och Frederikshavn. God ankarplats vid
 västliga vindar. Ostronbankar.
 
 
-entry: Aalberg 0015 10 [al-], 
+entry: Aalberg 0015_10 [al-], 
 Ida Emilia
 , finsk skådespelerska,
 
@@ -1244,7 +1244,7 @@ Hedda Gabler
 E. F-T.
 
 
-entry: Aalborg 0015 11 [ål-], stad i norra Jylland, vid Limfjordens
+entry: Aalborg 0015_11 [ål-], stad i norra Jylland, vid Limfjordens
 
 södra strand, 31,457 inv. (1901). Säte för
 

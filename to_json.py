@@ -10,10 +10,11 @@ while i < len(lines):
     line = lines[i].strip()
     if line.startswith("entry:"):
         words = line.split()
-        entry_id = words[1]
+        entry = words[1]
+        entry_id = words[2]
         
-        if entry_id not in entries:
-            text = ' '.join(words[4:])
+        if entry not in entries:
+            text = entry + ' ' + ' '.join(words[3:])
             i += 1
 
             # Collect additional lines until text exceeds 200 characters or another entry is started
@@ -27,10 +28,11 @@ while i < len(lines):
                 i += 1
             i -= 1  # Adjust index to check the next line in the next iteration
             
-            entries[entry_id] = {
-                "article_number": words[2],
-                "entry_num_on_page": words[3],
+            entries[entry] = {
+                "entry_id": entry_id,
+                "entry": entry,
                 "text": text,
+                "qid": "0",  # assuming qid needs to be determined or updated later
                 "type": "0"  # assuming type needs to be determined or updated later
             }
     i += 1

@@ -33,7 +33,7 @@ def scraper():
             if matches_in_line:
                 for match in matches_in_line:
                     matched_text = match.group(1)
-                    modified_line = re.sub(regex_pattern, f"entry: {matched_text} {artcl_num} {entry_on_page}", line)
+                    modified_line = re.sub(regex_pattern, f"entry: {matched_text} {artcl_num}_{entry_on_page}", line)
                     entry_on_page += 1
                     all_text += modified_line + '\n'
             else:
