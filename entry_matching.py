@@ -2,27 +2,24 @@
 import json
 from qdrant_client import QdrantClient, models
 from qdrant_client.http.models import CollectionConfig,VectorParams,Distance,Batch
-from transformers import AutoModel,AutoTokenizer,TFAutoModel
+
+from transformers import AutoModel,AutoTokenizer,pipeline
 import torch
 
+# Swedish pretrained BERT model
+tok = AutoTokenizer.from_pretrained('KB/bert-base-swedish-cased', use_fast=False)
+model = AutoModel.from_pretrained('KB/bert-base-swedish-cased')
 
 JSON_2 = "entries_v2.json"
 JSON_3 = "entries_v3.json"
+
 RUN_OFFLINE = True
 
-with open(JSON_2, 'r') as file:
-    dictionary2 = json.load(file)
+#with open(JSON_2, 'r') as file:
+#    dictionary2 = json.load(file)
 
-with open(JSON_3, 'r') as file:
-    dictionary3 = json.load(file)
-
-
-# Swedish pretrained BERT model
-tok = AutoTokenizer.from_pretrained('KB/bert-base-swedish-cased')
-model = AutoModel.from_pretrained('KB/bert-base-swedish-cased')
-
-#check what the difference is
-#model = TFAutoModel.from_pretrained('KB/bert-base-swedish-cased')
+#with open(JSON_3, 'r') as file:
+#    dictionary3 = json.load(file)
 
 # Function to encode texts
 def encode_texts(text_list, tokenizer = tok, model = model):
@@ -32,6 +29,13 @@ def encode_texts(text_list, tokenizer = tok, model = model):
     # You might want to take the mean of the last hidden states as your embedding
     embeddings = outputs.last_hidden_state.mean(dim=1).cpu().numpy()
     return embeddings
+
+temp = encode_texts(['Detta är en exempelmening.'])
+
+#print(temp)
+#print(temp.shape)
+
+quit()
 
 
 texts2 = [entry['text'] for entry in dictionary2 if 'text' in entry]
