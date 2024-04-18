@@ -1,0 +1,1 @@
+Om KB-Bert inte presterar bra på att avgöra om ett uppslagsord är platser, kan vi inte träna KB-BERT mer? Har vi för lite data som enkelt går att samla in?
