@@ -1,51 +1,4 @@
- - A
- - A, lat. prep.
- - A, kem. tecken
- - à, fr. prep.
- - a el. aa, på recept
- - Aa
- - a.a., förk.
- - a.a., i litteraturhänvisningar
- - A.A.
- - A.A.A.
- - Aabel, 1. Hauk Erlendsön
- - Aabel, 2. Per Povels
- - Aabenraa
- - Aabye, Karen
-
-
-
- 
-<< prev. page << föreg. sida <<
-      
->> nästa sida >> next page >>
-
-
-Below is the 
-raw OCR text
-
-from the above scanned image.
-Do you see an error? 
-Proofread the page now!
-
-
-Här nedan syns 
-maskintolkade texten
- från faksimilbilden ovan.
-Ser du något fel? 
-Korrekturläs sidan nu!
-
-
-
-
-
-
-This page has 
-never
- been proofread. / Denna sida har 
-aldrig
- korrekturlästs.
-A är den första bokstaven i det vanliga
+entry: A 0011_0 är den första bokstaven i det vanliga
 
 europeisk-latinska alfabetet och betecknar i det
 
@@ -74,7 +27,7 @@ liksom fr. an el. en (före kons. el. utljud)
 nasa-lerat a el. å.
 
 
-entry: A 0011_0 är i det musikaliska alfabetet
+entry: A 0011_1 är i det musikaliska alfabetet
 
 sjätte tonen i den från C utgående dur skalan.
 
@@ -115,7 +68,7 @@ användes A för att beteckna dels ett tankeföremål,
 dels det universellt-affirmativa omdömet.
 
 
-entry: A 0011_1 förekommer dessutom i en stor mängd
+entry: A 0011_2 förekommer dessutom i en stor mängd
 
 förkortningar. Så är på romerska mynt och
 
@@ -148,12 +101,10 @@ alfabetet) betyder ”begynnelsen och änden”,
 början och slutet, det viktigaste.
 
 
-
-A, lat. prep. Se Ab.
-
+entry: A 0011_3, lat. prep. Se Ab.
 
 
-A, kem. tecken för (i atom) ar gon.
+entry: A 0011_4, kem. tecken för (i atom) ar gon.
 
 
 
@@ -170,8 +121,7 @@ lika mycket av vartdera slaget (av ingredienserna
 i ett läkemedel).
 
 
-
-Aa [ä], en hawaiisk beteckning för blocklava.
+entry: Aa 0011_5 [ä], en hawaiisk beteckning för blocklava.
 
 a.a., förk. för lat. ad acta, till handlingarna,
 
@@ -180,20 +130,17 @@ a.a., i litteraturhänvisningar förk. för anförda
 arbete.
 
 
-
-A.A. [ei], förk. för Automobile Association.
-
+entry: A.A. 0011_6 [ei], förk. för Automobile Association.
 
 
-A.A.A. [ei], förk. för 1) Agricultural
+entry: A.A.A. 0011_7 [ei], förk. för 1) Agricultural
 
 Ad-justment Act, 2) Amateur Athletic Association,
 
 3) American Automobile Association.
 
 
-
-Aabel [åbel], 1) Hauk Erlendsön A.,
+entry: Aabel 0011_8 [åbel], 1) Hauk Erlendsön A.,
 
 norsk skådespelare (f. 1869), debuterade 1897 i
 
@@ -220,108 +167,11 @@ Central-teatret samt en kortare tid varit chef för Karl
 Johan-teatret.
 
 
-
-Aabenraa, se Äbenrå.
-
+entry: Aabenraa 0011_9, se Äbenrå.
 
 
-Aabye [å’b-], Karen, dansk författarinna
+entry: Aabye 0011_10 [å’b-], Karen, dansk författarinna
 
-och journalist (f. 1904). Sedan 1937 är A.
-
-anställd som medarbetare i ”B.T.” Hon har utgivit
-
-ett flertal friskt skrivna romaner, bland dem en
-
-brett upplagd familjeroman, av vilken tre dir
-
-utkommit, ”Det skete ved Kisum Bakke” (1942),
-
-”Fruen til Kejsergaarden” (1943) och ”Vi, der
-
-elsker Livet” (1944). 1945 utkom ”Jupiter
-
-glem-mer aldrig” med handlingen förlagd till
-
-cirkuslivet. ”Vi skal snart hjem” (1946) skildrar
-
-danskars liv i Sverige under tyska ockupationen
-
-av Danmark. 1947 utgav hon ”Kvinde — gaa
-
-mod Solen”.
-
-
-
-
-
- 
-<< prev. page << föreg. sida <<
-      
->> nästa sida >> next page >>
-Project Runeberg, Sun Dec 10 19:12:49 2023
- (aronsson)
-
-(download)
-
-
-<< Previous
-
-
-Next >>
-
-
-https://runeberg.org/nffa/0011.html
-
-
-
-
-
-
-
-
-
-
- - A. a. C.
- - Aachen
- - Aadahl, Thorvald
- - Aagaard, Carl Frederik
- - Aagaard, Bjarne
- - Aage, Christian Alexander Robert
- - Aagesen, Andreas
-
-
-
- 
-<< prev. page << föreg. sida <<
-      
->> nästa sida >> next page >>
-
-
-Below is the 
-raw OCR text
-
-from the above scanned image.
-Do you see an error? 
-Proofread the page now!
-
-
-Här nedan syns 
-maskintolkade texten
- från faksimilbilden ovan.
-Ser du något fel? 
-Korrekturläs sidan nu!
-
-
-
-
-
-
-This page has 
-never
- been proofread. / Denna sida har 
-aldrig
- korrekturlästs.
 3
 
 
@@ -514,55 +364,7 @@ Rosenborg.
 
 
 entry: Aagesen 0012_6 [å’g- ], Andreas,
- - Aagesen, Andreas
- - Aagesen, Svend
- - Aakirkeby
- - Aakjær, 1. Jeppe
- - Aakjær, 2. Svend
- - Aalbækbukten
- - Aalberg, Ida Emilia
- - Aalborg
- - Aalesund
- - Aalholm
- - Aall, norsk släkt
- - Aall, 1. Niels
- - Aall, 2. Jacob
- - Aall, 3. Jörgen
- - Aall, 4. Anathon
- - Aall, 5. Hans
 
-
-
- 
-<< prev. page << föreg. sida <<
-      
->> nästa sida >> next page >>
-
-
-Below is the 
-raw OCR text
-
-from the above scanned image.
-Do you see an error? 
-Proofread the page now!
-
-
-Här nedan syns 
-maskintolkade texten
- från faksimilbilden ovan.
-Ser du något fel? 
-Korrekturläs sidan nu!
-
-
-
-
-
-
-This page has 
-never
- been proofread. / Denna sida har 
-aldrig
- korrekturlästs.
 5
 
 
@@ -585,12 +387,10 @@ förmögenhetsrätten.
 
 
 entry: Aagesen 0013_0 [å’g-], Svend, se Svend Aggesson.
-
-Aakirkeby, se Äkirkeby.
-
+entry: Aakirkeby 0013_1, se Äkirkeby.
 
 
-Aakjær [å’kär]. 1) Jeppe A., dansk
+entry: Aakjær 0013_2 [å’kär]. 1) Jeppe A., dansk
 
 författare (1866—1930). Son till en fattig småbrukare
 
@@ -687,12 +487,10 @@ utgåvan av "Kong Valdemars Jordebog” (2 bd,
 1926—43).
 
 
-
-Aalbækbukten, se Ålbækbukten.
-
+entry: Aalbækbukten 0013_3, se Ålbækbukten.
 
 
-Aalberg [ä’l-], Ida Emilia, finländsk
+entry: Aalberg 0013_4 [ä’l-], Ida Emilia, finländsk
 
 skådespelerska (1858—1915). A. räknas som sitt lands
 
@@ -711,247 +509,19 @@ L. Kivekäs (d. 1893) och 1894 omgift med
 baron A. Uexkull-Güldenband i Petersburg.
 
 
-
-Aalborg, se Ålborg.
-
+entry: Aalborg 0013_5, se Ålborg.
 
 
-Aalesund [å’l-], kuststad i v. Norge, se
+entry: Aalesund 0013_6 [å’l-], kuststad i v. Norge, se
 
 Åle-sund.
 
 
+entry: Aalholm 0013_7, se Ålholm.
 
-Aalholm, se Ålholm.
 
+entry: Aall 0013_8 [ål], norsk släkt, som urspr. härstammar
 
-
-Aall [ål], norsk släkt, som urspr. härstammar
-
-från Jylland (Åls socken i Ribe amt), från
-
-tiden omkr. år 1500.
-
-
-
-1)	N i e 1 s A., norsk statsman och bruksägare
-
-(1769—1854). Han utnämndes av
-
-prinsen-regen-ten Kristian Fredrik 1814 till regeringsråd och
-
-chef för handelsdepartementet. På sommaren
-
-s.å. sändes han till London för att av engelska
-
-regeringen utverka erkännande av Norges
-
-självständighet. Men deputationen avvisades och
-
-måste lämna landet. Efter hemkomsten deltog
-
-han i förhandlingarna i Moss och gick med på
-
-konventionen, trots att han eg. var motståndare
-
-till kompromisspolitiken. Han avgick därefter
-
-som statsråd och ägnade sig sedan huvudsakligen
-
-åt sin omfattande affärsverksamhet. Hans
-
-”Erindringer fra 1814” utgåvos 1911.
-
-
-
-2)	Jacob A., den föreg:s bror, politiker,
-
-historiker och bruksägare (1773—1844). Han drev
-
-upp Nes järnbruk till landets förnämsta. Under
-
-krigsåren 1807—14 utförde han en stor patriotisk
-
-gärning genom sina
-
-insatser att hålla
-
-spannmålstillförseln i
-
-gång och hejda
-
-hungersnöden. I
-
-riksförsamlingen på Eidsvold
-
-1814 tog han en
-
-framstående del i
-
-grundlagens utarbetande och
-
-anslöt sig till
-
-Wedel-Jarlsbergs åsikt om
-
-nödvändigheten av en
-
-förening med Sverige.
-
-Han utövade som
-
-stor-tingsman (1815—30)
-
-ett stort inflytande i
-
-
-
-synnerhet i bank- och penningfrågor. Han hade en
-
-väsentlig andel i den nyare norska
-
-bergslagstiftningen. A. hade starka vetenskapliga intressen.
-
-Han kan betraktas som Norges förste
-
-statsekono-miske förf, av betydelse. Sitt varmaste intresse
-
-ägnade han dock Norges forntidshistoria. Han
-
-utgav själv flera sagoöversättningar och bekostade
-
-utgivandet av flera verk. Bland hans många
-
-historiska arbeten var hans 1844—45 utgivna
-
-omfattande ”Erindringer” från 1800—15 det
-
-värdefullaste och utmärkt av stor sakkunskap och
-
-oväld.
-
-
-
-3)	Jörgen A., den föreg:s son, ämbetsman
-
-och politiker (1806—94). Han utvecklade son?
-
-amtman i Bratbergs amt (1846—77) en
-
-initiativrik verksamhet. I stortinget, som han tillhörde
-
-med få och korta avbrott 1842—69, hade han
-
-mycket stort inflytande och var i många år dess
-
-president.
-
-
-
-4)	Anathon A., filosof (1867—1943), teoi.
-
-kand. 1892, fil. dr 1896. Efter att förgäves ha
-
-sökt en professur i kyrkohistoria ägnade han
-
-sig åt filosofi och blev prof, i detta ämne i
-
-Kristiania 1908. Bl. skrifter: ”Der Logos” (1896
-
-—99), ”Vort sjælelige og vort ethiske liv”
-
-(1900), ”Macht und Pflicht” (1902), samt det
-
-omstridda arbetet ”Filosofien i Norden” (1919).
-
-
-
-5)	Hans A., museiman (1869—1946). Han
-
-
-
-
-
- 
-<< prev. page << föreg. sida <<
-      
->> nästa sida >> next page >>
-Project Runeberg, Sun Dec 10 19:12:49 2023
- (aronsson)
-
-(download)
-
-
-<< Previous
-
-
-Next >>
-
-
-https://runeberg.org/nffa/0013.html
-
-
-
-
-
-
-
-
-
-
- - Aall, 5. Hans
- - Aall, 6. Herman Harris
- - Aalst
- - Aalto, Hugo Alvar Henrik
- - Aaltonen, Emil
- - Aaltonen, Aleksi
- - Aaltonen, Väinö Valdemar
- - Aamose
- - Aamulehti
- - Aanrud, Hans
- - Aar, Aare, fr. Arole
- - Aarau
- - Aarböger for nordisk Oldkyndighed og Historie
- - Aarestrup, Emil
- - Aargau, fr. Argovie
- - Aarhus
- - Aarne, Antti Amatus
- - Aarnio, Bernhard
- - Aarre
- - Aars, 1. Jonathan
-
-
-
- 
-<< prev. page << föreg. sida <<
-      
->> nästa sida >> next page >>
-
-
-Below is the 
-raw OCR text
-
-from the above scanned image.
-Do you see an error? 
-Proofread the page now!
-
-
-Här nedan syns 
-maskintolkade texten
- från faksimilbilden ovan.
-Ser du något fel? 
-Korrekturläs sidan nu!
-
-
-
-
-
-
-This page has 
-never
- been proofread. / Denna sida har 
-aldrig
- korrekturlästs.
 Aalst—Aars
 
 
@@ -991,8 +561,7 @@ prof, i Oslo. 1945 blev han avsatt, fängslad och
 huvudarbete är ”Interessen som normativ idé”.
 
 
-
-Aalst [älstl, fr. Alost, stad i östflandern,
+entry: Aalst 0014_0 [älstl, fr. Alost, stad i östflandern,
 
 Belgien, 25 km v.n.v. om Bryssel, vid Dender;
 
@@ -1007,8 +576,7 @@ linne-väverier. A. skadades svårt under 2:a
 världskriget.
 
 
-
-Aalto [ä’ltå], Hugo Alvar Henrik, finländsk
+entry: Aalto 0014_1 [ä’ltå], Hugo Alvar Henrik, finländsk
 
 arkitekt (f. 1898). A. har bl.a. utfört ritningar
 
@@ -1033,8 +601,7 @@ arkitekten Aino Marsio A. (1894—1949), har
 A. utfört rumsinredningar o. dyl.
 
 
-
-Aaltonen [ä’-]f Emil, finländsk
+entry: Aaltonen 0014_2 [ä’-]f Emil, finländsk
 
 industriid-kare (f. 1869). Ä. var den förste i Finland, som
 
@@ -1051,8 +618,7 @@ Norden. A. har framträtt som betydande
 donator.
 
 
-
-Aaltonen [ä’1-1, A leksi, finländsk publicist
+entry: Aaltonen 0014_3 [ä’1-1, A leksi, finländsk publicist
 
 och politiker (f. 1892). A. har räknats till
 
@@ -1065,8 +631,7 @@ socialdemokratiska partiets mest betydande medl.
 socialminister till mars 1950.
 
 
-
-Aaltonen [ä’1-1, Väinö Valdemar,
+entry: Aaltonen 0014_4 [ä’1-1, Väinö Valdemar,
 
 finländsk skulptör (f. 1894), erhöll sin utbildning i
 
@@ -1093,20 +658,17 @@ monumentet över Kivi (avtäckt i Helsingfors
 (marmor). A. har även varit verksam som målare.
 
 
-
-Aamose, se Amose.
-
+entry: Aamose 0014_5, se Amose.
 
 
-Aamulehti [ä’molehti] (Morgonbladet), daglig
+entry: Aamulehti 0014_6 [ä’molehti] (Morgonbladet), daglig
 
 finsk högertidning i Tammerfors, grundlagd
 
 1881.
 
 
-
-Aanrud [å’n-], Hans, norsk författare (f.
+entry: Aanrud 0014_7 [å’n-], Hans, norsk författare (f.
 
 1863), student 1882, litterär rådgivare vid
 
@@ -1123,8 +685,7 @@ utgivna, övers, till sv. äro ”Berättelser” (2 dir,
 1915).
 
 
-
-Aar [är], Aa re, fr. A r o 1 e, flod i Schweiz;
+entry: Aar 0014_8 [är], Aa re, fr. A r o 1 e, flod i Schweiz;
 
 kommer från Aarjökeln vid Finsteraarhorn,
 
@@ -1143,8 +704,7 @@ fr. v. Saane och Zihl. I Haslidalen bildar A.
 det vackra, 46 m höga vattenfallet Handeck.
 
 
-
-Aarau [ä’r-], huvudstad i kantonen Aargau,
+entry: Aarau 0014_9 [ä’r-], huvudstad i kantonen Aargau,
 
 Schweiz, vid Äar; 13,000 inv. Livlig industri.
 
@@ -1255,34 +815,3 @@ m. P. Voss en latin- och realskola i Kristiania,
 som blev en av Norges mest besökta högre
 
 undervisningsanstalter (nedlagd 1919). A., vars hu-
-
-
-
-
-
- 
-<< prev. page << föreg. sida <<
-      
->> nästa sida >> next page >>
-Project Runeberg, Sun Dec 10 19:12:49 2023
- (aronsson)
-
-(download)
-
-
-<< Previous
-
-
-Next >>
-
-
-https://runeberg.org/nffa/0014.html
-
-
-
-
-
-
-
-
-

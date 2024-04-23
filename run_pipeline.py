@@ -1,9 +1,11 @@
 import argparse
 from scraper import scraper, text_formater, to_json
 
+# Beatiful soup required
+
 def main():
     parser = argparse.ArgumentParser(description="Scrape and process articles from runeberg.org.")
-    parser.add_argument("volume", type=str, help="The starting article number to scrape")
+    parser.add_argument("volume", type=str, help="The volume to scrape")
     parser.add_argument("new_scrape", type=bool, help="Whether to redownload the articles or not")
 
     args = parser.parse_args()

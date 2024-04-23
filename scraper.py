@@ -1,6 +1,7 @@
 import requests
 import re
 import json
+import unicodedata
 from bs4 import BeautifulSoup
 
 def get_url(base_url, artcl_num):
@@ -28,7 +29,8 @@ def scrapeVolume2Page(page_text, all_text, artcl_num):
 def get_entries_from_index_on_page_volume_4(page_text):
     regex_pattern = r'\-\s*([^,]+)'
     record_words = False
-    entries_on_page = []
+    entries = []
+    seen_entries = set()
 
     for line in page_text.splitlines():
         # Finding entry words from page indexer if index line found
@@ -36,46 +38,74 @@ def get_entries_from_index_on_page_volume_4(page_text):
             if line.startswith(" - "):
                 match = re.search(regex_pattern, line)
                 if match:
-                    entries_on_page.append(match.group(1).strip())
+                    entry = match.group(1).strip()
+                    normalized_entry = normalize_chars(entry)
+                    # Only add entry if it's not already seen
+                    if normalized_entry not in seen_entries:
+                        seen_entries.add(normalized_entry)
+                        entries.append(normalized_entry)
             else:
                 # Here we must have found all the entries on this page
-                return entries_on_page
+                return entries
 
         # Finding the index line, preparing for entry extraction
         if line.startswith("- <b>On this page / på denna sida</b>"):
             record_words = True
 
+def normalize_chars(input_string):
+    # Normalize to NFKD, which splits characters and diacritics
+    normalized_string = unicodedata.normalize('NFKD', input_string)
+    # Reconstruct the string without diacritics
+    return ''.join([c for c in normalized_string if not unicodedata.combining(c)])
+
+
 def scrapeVolume4Page(page_text, all_text, artcl_num):
     entries_on_page = get_entries_from_index_on_page_volume_4(page_text)
     entry_on_page = 0
-
+    look_for_index = 0
     start, end = page_text.find("<!-- mode=normal -->") + len("<!-- mode=normal -->"), page_text.find("<!-- NEWIMAGE2 -->")
+
+    # We filter any entries starting with a lowercase letter, because there are complications with false matches on lines that start with the same lower case letter 
+    entries_on_page = [entry for entry in entries_on_page if not entry[0].islower()]
+
+
+    # Sometimes there are issues with the index having for example a.a. while the entry word is ä.ä. 
+    # I will naively assume that this is only a problem with letters that have dots on them, and process a word without dots
+    # to find a match 
+    for i in range(len(entries_on_page)):
+        entries_on_page[i] = normalize_chars(entries_on_page[i])
+
     if start != -1 and end != -1:
         page_text = "<br>" + page_text[start:end]
-
+    
     for line in page_text.splitlines():
-        # TODO: Remove, only for debugging
-        entry_we_look_for = (entries_on_page[entry_on_page],entries_on_page[entry_on_page + 1])
 
-        # TODO: I just realized that in the indexes they dont repeat the entry word if they have several descriptions for it
+        # I just realized that in the indexes they dont repeat the entry word if they have several descriptions for it
         # This means that I need to expect that each entry word can appear multiple times
         # A pattern I should look for is expecting all multiples of entry words to follow eachother
         # So I should look for the current entry word and the next one in each line. I could also just check to see if 
         # any of the entry words begin on a line, but maybe performance would be too poor?
 
-        # TODO: Sometimes there are issues with the index having for example a.a. while the entry word is ä.ä. 
-        # I will naively assume that this is only a problem with letters that have dots on them, and process a word without dots
-        # to find a match 
-        for i in range(entry_on_page,entry_on_page + 2):
+        # TODO: If there were to be any difference in spelling between the index and the actual entry word, except the case mentioned above then we would not find it. Maybe solve this somehow by knowing minimum how many words we expect on a page, although this is not perfect.
+
+        found_entry = False
+        for i in range(look_for_index, look_for_index + 2):
             if line.startswith("<br>" + entries_on_page[i] + " ") or line.startswith("<br>" + entries_on_page[i] + ","):
-                modified_line = re.sub("<br>" + entries_on_page[i], f"entry: {entries_on_page[i]} {artcl_num}_{i}", line)
+                modified_line = re.sub("<br>" + entries_on_page[i], f"entry: {entries_on_page[i]} {artcl_num}_{entry_on_page}", line)
                 all_text += modified_line + '\n'
+                entry_on_page += 1
+
+                found_entry = True
 
                 # We need this because if we have found an entry matching with the next entry word, we need to increment the entry_on_page
-                if i == entry_on_page + 1:
-                    entry_on_page += 1
-            else:
-                all_text += line + '\n'
+                if i == look_for_index + 1:
+                    look_for_index += 1
+                    if look_for_index == len(entries_on_page) - 1:
+                        return all_text
+                break
+
+        if not found_entry:
+            all_text += line + '\n'
         
     return all_text
 
@@ -196,4 +226,5 @@ def to_json(volume):
         json.dump(entries, json_file, indent=4, ensure_ascii=False)
 
 
-scraper("4")
+# For debugging in vs code 
+#scraper("4")
