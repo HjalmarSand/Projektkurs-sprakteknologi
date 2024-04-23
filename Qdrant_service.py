@@ -1,12 +1,11 @@
 from fastapi import FastAPI
-
-# The file where NeuralSearcher is stored
 from neural_searcher import NeuralSearcher
 
 app = FastAPI()
 
 # Create a neural searcher instance
-neural_searcher = NeuralSearcher(collection_name="my_new_collection")
+COLLECTION_NAME = "collection"
+neural_searcher = NeuralSearcher(collection_name=COLLECTION_NAME)
 
 
 @app.get("/api/search")
