@@ -1,13 +1,42 @@
 #A file that takes two JSON files of real world ecyklopedia entries and compares and finds the best matches using Qdrant
 import json
-from qdrant_client import QdrantClient, models
-from qdrant_client.http.models import CollectionConfig,VectorParams,Distance,Batch
+from qdrant_client import QdrantClient
+from qdrant_client.http.models import VectorParams,Distance
 import numpy as np
-from transformers import AutoModel,AutoTokenizer,pipeline
+from transformers import AutoModel,AutoTokenizer
+import torch
+import pandas as pd
+
+
+tok = AutoTokenizer.from_pretrained('KB/bert-base-swedish-cased-ner', use_fast=False)
+model = AutoModel.from_pretrained('KB/bert-base-swedish-cased-ner')
+model.eval()
+
+def encode_texts(text_list, tokenizer = tok, model = model):
+    encoded_inputs = tokenizer(text_list, padding=True, truncation=True, return_tensors="pt", max_length=512)
+    with torch.no_grad():
+        outputs = model(**encoded_inputs)
+    embeddings = outputs.last_hidden_state.mean(dim=1).cpu().numpy()
+    return embeddings
+
+JSON_2 = "data/entries_JSON_volume2.json"
+JSON_3 = "data/entries_JSON_volume3.json"
+
+dictionary2 = pd.read_json(JSON_2)
+texts2 = dictionary2['text'].tolist()  # Converts the 'text' column to a list
+embeddings2 = encode_texts(texts2, tok, model)
+
+#dictionary3 = pd.read_json(JSON_3)
+#texts3 = dictionary3['text'].tolist()  # Converts the 'text' column to a list
+#embeddings3 = encode_texts(texts3, tok, model)
+
+np.save("embeddings2.npy", embeddings2, allow_pickle=False)
+#np.save("embeddings3.npy", embeddings3, allow_pickle=False)
+
 
 RUN_OFFLINE = True
 JSON2 = "data/entries_JSON_volume2.json"
-
+#JSON3 = "data/entries_JSON_volume3.json"
 
 #Now starting Qdrant and uploading to it 
 if RUN_OFFLINE:
@@ -18,7 +47,7 @@ else:
     api_key="FT2ENWBA1WzuWIUsoPb9TV6ph4XWEzGSUmjPbzgbAoahvOXq0bH5hA",
     )
 
-collection_name = "my_new_collection"
+collection_name = "collection"
 vector_params = VectorParams(size=768, distance=Distance.COSINE)
 
 client.recreate_collection(
