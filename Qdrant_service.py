@@ -4,7 +4,9 @@ from neural_searcher import NeuralSearcher
 app = FastAPI()
 
 # Create a neural searcher instance
-COLLECTION_NAME = "collection"
+print("Please enter the volume use wish to use, for example: 2")
+input_volume = input()
+COLLECTION_NAME = "collection_volume" + input_volume
 neural_searcher = NeuralSearcher(collection_name=COLLECTION_NAME)
 
 
