@@ -1,5 +1,6 @@
 import argparse
 from scraper import scraper, text_formater, to_json
+from Qdrant_uploader import Qdrant_uploader
 
 # Beatiful soup required
 
@@ -19,6 +20,9 @@ def main():
 
     #Converting the text to a JSON-file
     to_json(args.volume)
+
+    #Uploading the JSON-file to Qdrant
+    Qdrant_uploader().upload_collection(args.volume)
 
 
 

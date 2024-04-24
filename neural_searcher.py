@@ -30,6 +30,7 @@ class NeuralSearcher:
             collection_name=self.collection_name,
             query_vector=vector,    
             limit=5  # Get the top 5 closest results
+            #TODO: Add filter for volume and wikidata
         )
         print("Search result:", search_result)
         return search_result
