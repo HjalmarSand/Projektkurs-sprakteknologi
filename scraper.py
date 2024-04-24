@@ -4,6 +4,25 @@ import json
 import unicodedata
 from bs4 import BeautifulSoup
 
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+def requests_retry_session(retries=5, backoff_factor=0.3, status_forcelist=(500, 502, 504), session=None):
+    session = session or requests.Session()
+    retry = Retry(
+        total=retries,
+        read=retries,
+        connect=retries,
+        backoff_factor=backoff_factor,
+        status_forcelist=status_forcelist,
+        allowed_methods=frozenset(['GET', 'POST'])  # Updated from 'method_whitelist' to 'allowed_methods'
+    )
+    adapter = HTTPAdapter(max_retries=retry)
+    session.mount('http://', adapter)
+    session.mount('https://', adapter)
+    return session
+
+
 def get_url(base_url, artcl_num):
     return f"{base_url}{artcl_num}.html"
 
@@ -61,6 +80,9 @@ def normalize_chars(input_string):
 
 def scrapeVolume4Page(page_text, all_text, artcl_num):
     entries_on_page = get_entries_from_index_on_page_volume_4(page_text)
+    if entries_on_page == None:
+        return all_text
+
     entry_on_page = 0
     look_for_index = 0
     start, end = page_text.find("<!-- mode=normal -->") + len("<!-- mode=normal -->"), page_text.find("<!-- NEWIMAGE2 -->")
@@ -89,7 +111,8 @@ def scrapeVolume4Page(page_text, all_text, artcl_num):
         # TODO: If there were to be any difference in spelling between the index and the actual entry word, except the case mentioned above then we would not find it. Maybe solve this somehow by knowing minimum how many words we expect on a page, although this is not perfect.
 
         found_entry = False
-        for i in range(look_for_index, look_for_index + 2):
+        uper_range = min(look_for_index + 2, len(entries_on_page))
+        for i in range(look_for_index, uper_range):
             if line.startswith("<br>" + entries_on_page[i] + " ") or line.startswith("<br>" + entries_on_page[i] + ","):
                 modified_line = re.sub("<br>" + entries_on_page[i], f"entry: {entries_on_page[i]} {artcl_num}_{entry_on_page}", line)
                 all_text += modified_line + '\n'
@@ -121,9 +144,12 @@ def scraper(volume):
         return 1
 
     all_text = ""  # Store all text to process at the end
+    session = requests_retry_session()
+
     while True:
         url = get_url(base_url, artcl_num)
-        response = requests.get(url)
+        #response = requests.get(url)
+        response = session.get(url) # Use the retry session to handle failed requests
 
         if response.status_code != 200:
             break  # Exit loop if failed request
@@ -143,8 +169,8 @@ def scraper(volume):
         print(artcl_num)
 
          #TODO: Remove this temp code 
-        if artcl_num == "0015":
-            break
+        #if artcl_num == "0015":
+        #    break
 
     # Use BeautifulSoup to clean up the entire text
     soup = BeautifulSoup(all_text, 'html.parser')
@@ -184,6 +210,16 @@ def text_formater(volume):
 
         #print(processed_text)
 
+def parse_entry(sentence):
+    # Regex pattern to capture the entry word(s), ID, and the following sentence
+    match = re.match(r'entry: (.+?) (\d+_\d+)(,? ?)(.+)', sentence)
+    if match:
+        entry_word = match.group(1)  # The entry word(s)
+        entry_id = match.group(2)    # The entry ID
+        description = match.group(3) # The sentence describing the entry
+        return entry_word, entry_id, description
+    return None, None, None  # Return None if no match is found
+
 def to_json(volume):
     entries = []
 
@@ -194,11 +230,11 @@ def to_json(volume):
     while i < len(lines):
         line = lines[i].strip()
         if line.startswith("entry:"):
-            words = line.split()
-            entry = words[1]
-            entry_id = words[2]
-            text = entry + ' ' + ' '.join(words[3:])
+            entry, entry_id, text = parse_entry(line)
             i += 1
+
+            if (entry, entry_id, text) == (None, None, None):
+                continue
 
             # Collect additional lines until text exceeds 200 characters or another entry is started
             while i < len(lines) and not lines[i].strip().startswith("entry:"):
@@ -216,7 +252,9 @@ def to_json(volume):
                 "entry": entry,
                 "text": text,
                 "qid": "0",  # assuming qid needs to be determined or updated later
-                "type": "0"  # assuming type needs to be determined or updated later
+                "type": "0",  # assuming type needs to be determined or updated later
+                "volume": volume,
+                "synonyms": ""  # TODO: Later when we have descriptions "se x-word" then we can refer to the x-word entry_id
             })
         i += 1
 
@@ -226,4 +264,5 @@ def to_json(volume):
 
 
 # For debugging in vs code 
-#scraper("4")
+scraper("4")
+#to_json("4")
