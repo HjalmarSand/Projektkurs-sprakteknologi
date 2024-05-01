@@ -77,7 +77,6 @@ def normalize_chars(input_string):
     # Reconstruct the string without diacritics
     return ''.join([c for c in normalized_string if not unicodedata.combining(c)])
 
-
 def scrapeVolume4Page(page_text, all_text, artcl_num):
     entries_on_page = get_entries_from_index_on_page_volume_4(page_text)
     if entries_on_page == None:
@@ -90,6 +89,7 @@ def scrapeVolume4Page(page_text, all_text, artcl_num):
     # We filter any entries starting with a lowercase letter, because there are complications with false matches on lines that start with the same lower case letter 
     entries_on_page = [entry for entry in entries_on_page if not entry[0].islower()]
 
+    # TODO: If there were to be any difference in spelling between the index and the actual entry word, except the case mentioned above then we would not find it. Maybe solve this somehow by knowing minimum how many words we expect on a page, although this is not perfect. Perhaps we can use some kind of dictionary to try to find the correct entry word when reading from a line or the index
 
     # Sometimes there are issues with the index having for example a.a. while the entry word is ä.ä. 
     # I will naively assume that this is only a problem with letters that have dots on them, and process a word without dots
@@ -108,8 +108,6 @@ def scrapeVolume4Page(page_text, all_text, artcl_num):
         # So I should look for the current entry word and the next one in each line. I could also just check to see if 
         # any of the entry words begin on a line, but maybe performance would be too poor?
 
-        # TODO: If there were to be any difference in spelling between the index and the actual entry word, except the case mentioned above then we would not find it. Maybe solve this somehow by knowing minimum how many words we expect on a page, although this is not perfect.
-
         found_entry = False
         uper_range = min(look_for_index + 2, len(entries_on_page))
         for i in range(look_for_index, uper_range):
@@ -120,7 +118,7 @@ def scrapeVolume4Page(page_text, all_text, artcl_num):
 
                 found_entry = True
 
-                # We need this because if we have found an entry matching with the next entry word, we need to increment the entry_on_page
+                # We need this because if we have found an entry matching with the next entry word, we need to increment the look_for_index
                 if i == look_for_index + 1:
                     look_for_index += 1
                     if look_for_index == len(entries_on_page) - 1:
