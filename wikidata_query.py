@@ -1,7 +1,5 @@
 import requests
 
-import requests
-
 # TODO: Add method for filtering out entities without coordinates
 # TODO: Limit the number of candidates to a certain number, maybe 5
 
@@ -46,6 +44,6 @@ def print_locations_details(entities):
 
 
 # Example usage
-#search_results = search_wikidata('Stockholm')
-search_results = search_wikidata('A')
+search_results = search_wikidata('Stockholm')
+#search_results = search_wikidata('A')
 print_locations_details(search_results)
