@@ -7,6 +7,7 @@ from transformers import AutoModel,AutoTokenizer
 import torch
 import pandas as pd
 
+#TODO: To save memory, read the JSON file in chunks
 class Qdrant_uploader:
     def __init__(self):
         self.tokenizer = AutoTokenizer.from_pretrained('KB/bert-base-swedish-cased-ner', use_fast=False)
@@ -22,7 +23,10 @@ class Qdrant_uploader:
         return embeddings
 
     def upload_collection(self, volume: str, run_offline: bool = True):
-        JSON = "data/entries_JSON_volume" + volume + ".json"
+        if volume == "wikidata":
+            JSON = "data/wikidata_entries.json"
+        else:
+            JSON = "data/entries_JSON_volume" + volume + ".json"
 
         dictionary2 = pd.read_json(JSON)
         texts2 = dictionary2['text'].tolist()  # Converts the 'text' column to a list
@@ -67,5 +71,6 @@ class Qdrant_uploader:
 
 
 uploader = Qdrant_uploader()
-uploader.upload_collection("2")
+uploader.upload_collection("wikidata")
+#uploader.delete_collection()
 
