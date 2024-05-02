@@ -7,6 +7,9 @@ from bs4 import BeautifulSoup
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+# Own classes
+from spell_checker import find_closest_word
+
 def requests_retry_session(retries=5, backoff_factor=0.3, status_forcelist=(500, 502, 504), session=None):
     session = session or requests.Session()
     retry = Retry(
@@ -58,11 +61,15 @@ def get_entries_from_index_on_page_volume_4(page_text):
                 match = re.search(regex_pattern, line)
                 if match:
                     entry = match.group(1).strip()
-                    normalized_entry = normalize_chars(entry)
+                    #normalized_entry = normalize_chars(entry)
                     # Only add entry if it's not already seen
-                    if normalized_entry not in seen_entries:
-                        seen_entries.add(normalized_entry)
-                        entries.append(normalized_entry)
+                    #if normalized_entry not in seen_entries:
+                    #    seen_entries.add(normalized_entry)
+                    #    entries.append(normalized_entry)
+
+                    if entry not in seen_entries:
+                        seen_entries.add(entry)
+                        entries.append(entry)
             else:
                 # Here we must have found all the entries on this page
                 return entries
@@ -71,11 +78,11 @@ def get_entries_from_index_on_page_volume_4(page_text):
         if line.startswith("- <b>On this page / på denna sida</b>"):
             record_words = True
 
-def normalize_chars(input_string):
+#def normalize_chars(input_string):
     # Normalize to NFKD, which splits characters and diacritics
-    normalized_string = unicodedata.normalize('NFKD', input_string)
+#    normalized_string = unicodedata.normalize('NFKD', input_string)
     # Reconstruct the string without diacritics
-    return ''.join([c for c in normalized_string if not unicodedata.combining(c)])
+#    return ''.join([c for c in normalized_string if not unicodedata.combining(c)])
 
 def scrapeVolume4Page(page_text, all_text, artcl_num):
     entries_on_page = get_entries_from_index_on_page_volume_4(page_text)
@@ -89,13 +96,12 @@ def scrapeVolume4Page(page_text, all_text, artcl_num):
     # We filter any entries starting with a lowercase letter, because there are complications with false matches on lines that start with the same lower case letter 
     entries_on_page = [entry for entry in entries_on_page if not entry[0].islower()]
 
-    # TODO: If there were to be any difference in spelling between the index and the actual entry word, except the case mentioned above then we would not find it. Maybe solve this somehow by knowing minimum how many words we expect on a page, although this is not perfect. Perhaps we can use some kind of dictionary to try to find the correct entry word when reading from a line or the index
-
+    # Maybe remove because redundant with edit distance?
     # Sometimes there are issues with the index having for example a.a. while the entry word is ä.ä. 
     # I will naively assume that this is only a problem with letters that have dots on them, and process a word without dots
     # to find a match 
-    for i in range(len(entries_on_page)):
-        entries_on_page[i] = normalize_chars(entries_on_page[i])
+    #for i in range(len(entries_on_page)):
+    #    entries_on_page[i] = normalize_chars(entries_on_page[i])
 
     if start != -1 and end != -1:
         page_text = "<br>" + page_text[start:end]
@@ -109,21 +115,25 @@ def scrapeVolume4Page(page_text, all_text, artcl_num):
         # any of the entry words begin on a line, but maybe performance would be too poor?
 
         found_entry = False
-        uper_range = min(look_for_index + 2, len(entries_on_page))
-        for i in range(look_for_index, uper_range):
-            if line.startswith("<br>" + entries_on_page[i] + " ") or line.startswith("<br>" + entries_on_page[i] + ","):
-                modified_line = re.sub("<br>" + entries_on_page[i], f"entry: {entries_on_page[i]} {artcl_num}_{entry_on_page}", line)
-                all_text += modified_line + '\n'
-                entry_on_page += 1
+        # TODO: Count the spaces in the look for words and hope that the spaces are not misspellings. Split the line by spaces and look for the number of spaces in the entry word + 1 or followed by a comma
+        num_spaces_in_entry_word = entries_on_page[look_for_index].count(" ")
+        line_parts = line.split(" ")
+        look_for_string = " ".join(line_parts[:num_spaces_in_entry_word + 1])
+        
+        # We look 2 index words ahead from the currently searched index word
+        closest_word, best_match_index = find_closest_word(look_for_string, ["<br>" + entries_on_page[look_for_index], "<br>" + entries_on_page[look_for_index + min(1, len(entries_on_page) - 1 - look_for_index)], "<br>" + entries_on_page[look_for_index + min(2, len(entries_on_page) - 1 - look_for_index)]])
 
-                found_entry = True
+        #if line.startswith("<br>" + entries_on_page[i] + " ") or line.startswith("<br>" + entries_on_page[i] + ","):
+        if closest_word:
+            #modified_line = re.sub(closest_word, f"entry: {entries_on_page[i]} {artcl_num}_{entry_on_page}", line)
+            # We only get after 4th index on closest word because we want to avoid the <br> tag
+            modified_line = re.sub(look_for_string, f"entry: {look_for_string[4:]} {artcl_num}_{entry_on_page}", line)
+            all_text += modified_line + '\n'
+            entry_on_page += 1
 
-                # We need this because if we have found an entry matching with the next entry word, we need to increment the look_for_index
-                if i == look_for_index + 1:
-                    look_for_index += 1
-                    if look_for_index == len(entries_on_page) - 1:
-                        return all_text
-                break
+            found_entry = True
+                
+            look_for_index += best_match_index
 
         if not found_entry:
             all_text += line + '\n'
@@ -167,8 +177,8 @@ def scraper(volume):
         print(artcl_num)
 
          #TODO: Remove this temp code 
-        #if artcl_num == "0015":
-        #    break
+        if artcl_num == "0015":
+            break
 
     # Use BeautifulSoup to clean up the entire text
     soup = BeautifulSoup(all_text, 'html.parser')

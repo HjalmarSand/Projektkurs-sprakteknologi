@@ -42,7 +42,6 @@ def print_locations_details(entities):
         else:
             print(f"{label} ({entity_id}) does not have geographic coordinates. Description: {description}")
 
-
 # Example usage
 search_results = search_wikidata('Stockholm')
 #search_results = search_wikidata('A')
