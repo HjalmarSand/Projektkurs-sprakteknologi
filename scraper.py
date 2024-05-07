@@ -168,10 +168,14 @@ def scraper(volume):
                 # TODO: Write code for letter before unicode letter increment
                 base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
             else:
+                # if we have previously reached the last volume for the 4th edition we break
+                if letter_before_volume == 'g' and volume_unicode_letter == 'b':
+                    break
+
                 artcl_num = "0011"
                 if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
                     volume_unicode_letter = 'a'
-                    letter_before_volume = chr(ord(letter_before_volume) + 1)
+                    letter_before_volume = 'b'
                 else:
                     volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
                     
