@@ -141,11 +141,14 @@ def scrapeVolume4Page(page_text, all_text, artcl_num):
     return all_text
 
 def scraper(volume):
+    volume_unicode_letter = 'a'
     if volume == "2":
-        base_url = "https://runeberg.org/nfba/"
+        letter_before_volume = 'b'
+        base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
         artcl_num = "0013"
     elif volume == "4":
-        base_url = "https://runeberg.org/nffa/"
+        letter_before_volume = 'f'
+        base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_number + "/"
         artcl_num = "0011"
     else:
         print("Invalid volume number. Please enter either '2' or '4'.")
@@ -160,7 +163,23 @@ def scraper(volume):
         response = session.get(url) # Use the retry session to handle failed requests
 
         if response.status_code != 200:
-            break  # Exit loop if failed request
+            if volume == "2":
+                artcl_num = "0013"
+                # TODO: Write code for letter before unicode letter increment
+                base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
+            else:
+                artcl_num = "0011"
+                if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
+                    volume_unicode_letter = 'a'
+                    letter_before_volume = chr(ord(letter_before_volume) + 1)
+                else:
+                    volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
+                    
+                base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
+                url = get_url(base_url, artcl_num)
+                response = session.get(url) # Use the retry session to handle failed requests
+            
+            #break  # Exit loop if failed request
 
         text = response.text
         # Extract specific part
@@ -171,14 +190,31 @@ def scraper(volume):
         else:
             all_text = scrapeVolume4Page(text, all_text, artcl_num)
             
+        if artcl_num == "9999":
+            volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
+            if volume == "2":
+                artcl_num = "0013"
+                # TODO: Write code for letter before unicode letter increment
+                base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
+            else:
+                artcl_num = "0011"
+                if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
+                    volume_unicode_letter = 'a'
+                    letter_before_volume = chr(ord(letter_before_volume) + 1)
+                else:
+                    volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
 
-        # Increment article number
-        artcl_num = str(int(artcl_num) + 1).zfill(4)
-        print(artcl_num)
+                base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
+        else:
+            # Increment article number
+            artcl_num = str(int(artcl_num) + 1).zfill(4)
+            print(artcl_num)
+
+
 
          #TODO: Remove this temp code 
-        if artcl_num == "0015":
-            break
+        #if artcl_num == "0015":
+        #    break
 
     # Use BeautifulSoup to clean up the entire text
     soup = BeautifulSoup(all_text, 'html.parser')
