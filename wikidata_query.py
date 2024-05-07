@@ -1,3 +1,4 @@
+
 import requests
 
 # TODO: Add method for filtering out entities without coordinates
