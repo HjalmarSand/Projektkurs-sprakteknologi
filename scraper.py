@@ -105,6 +105,9 @@ def scrapeVolume4Page(page_text, all_text, artcl_num):
 
     if start != -1 and end != -1:
         page_text = "<br>" + page_text[start:end]
+    else:
+        # If we cant find entries on the page we just want to continue to next
+        return all_text
     
     for line in page_text.splitlines():
 
@@ -127,7 +130,12 @@ def scrapeVolume4Page(page_text, all_text, artcl_num):
         if closest_word:
             #modified_line = re.sub(closest_word, f"entry: {entries_on_page[i]} {artcl_num}_{entry_on_page}", line)
             # We only get after 4th index on closest word because we want to avoid the <br> tag
-            modified_line = re.sub(look_for_string, f"entry: {look_for_string[4:]} {artcl_num}_{entry_on_page}", line)
+            # Escape special characters in the regex pattern
+            look_for_string_escaped = re.escape(look_for_string)
+
+            # Use the escaped string in your regex substitution
+            modified_line = re.sub(look_for_string_escaped, f"entry: {look_for_string[4:]} {artcl_num}_{entry_on_page}", line)
+
             all_text += modified_line + '\n'
             entry_on_page += 1
 
@@ -148,7 +156,7 @@ def scraper(volume):
         artcl_num = "0013"
     elif volume == "4":
         letter_before_volume = 'f'
-        base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_number + "/"
+        base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
         artcl_num = "0011"
     else:
         print("Invalid volume number. Please enter either '2' or '4'.")
@@ -164,9 +172,15 @@ def scraper(volume):
 
         if response.status_code != 200:
             if volume == "2":
+                if letter_before_volume == 'c' and volume_unicode_letter == 'r':
+                    break
+
                 artcl_num = "0013"
-                # TODO: Write code for letter before unicode letter increment
-                base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
+                if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
+                    volume_unicode_letter = 'a'
+                    letter_before_volume = 'c'
+                else:
+                    volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
             else:
                 # if we have previously reached the last volume for the 4th edition we break
                 if letter_before_volume == 'g' and volume_unicode_letter == 'b':
@@ -178,10 +192,10 @@ def scraper(volume):
                     letter_before_volume = 'b'
                 else:
                     volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
-                    
-                base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
-                url = get_url(base_url, artcl_num)
-                response = session.get(url) # Use the retry session to handle failed requests
+
+            base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
+            url = get_url(base_url, artcl_num)
+            response = session.get(url) # Use the retry session to handle failed requests
             
             #break  # Exit loop if failed request
 
@@ -194,21 +208,30 @@ def scraper(volume):
         else:
             all_text = scrapeVolume4Page(text, all_text, artcl_num)
             
-        if artcl_num == "9999":
-            volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
+        if artcl_num == "1000":
             if volume == "2":
+                if letter_before_volume == 'c' and volume_unicode_letter == 'r':
+                    break
+
                 artcl_num = "0013"
-                # TODO: Write code for letter before unicode letter increment
-                base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
+                if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
+                    volume_unicode_letter = 'a'
+                    letter_before_volume = 'c'
+                else:
+                    volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
             else:
+                # if we have previously reached the last volume for the 4th edition we break
+                if letter_before_volume == 'g' and volume_unicode_letter == 'b':
+                    break
+
                 artcl_num = "0011"
                 if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
                     volume_unicode_letter = 'a'
-                    letter_before_volume = chr(ord(letter_before_volume) + 1)
+                    letter_before_volume = 'b'
                 else:
                     volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
 
-                base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
+            base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
         else:
             # Increment article number
             artcl_num = str(int(artcl_num) + 1).zfill(4)
