@@ -1,14 +1,11 @@
-#A file that takes two JSON files of real world ecyklopedia entries and compares and finds the best matches using Qdrant
-import json
-from qdrant_client import QdrantClient
-from qdrant_client.http.models import VectorParams,Distance
-import numpy as np
-from transformers import AutoModel,AutoTokenizer
 import torch
 import pandas as pd
+from qdrant_client import QdrantClient
+from qdrant_client.http.models import VectorParams, Distance
+from transformers import AutoModel, AutoTokenizer
 
-#TODO: To save memory, read the JSON file in chunks
-class Qdrant_uploader:
+
+class QdrantUploader:
     def __init__(self):
         self.tokenizer = AutoTokenizer.from_pretrained('KB/bert-base-swedish-cased-ner', use_fast=False)
         self.model = AutoModel.from_pretrained('KB/bert-base-swedish-cased-ner')
@@ -23,32 +20,31 @@ class Qdrant_uploader:
         return embeddings
 
     def upload_collection(self, volume: str, run_offline: bool = True):
-        if volume == "wikidata":
-            JSON = "data/wikidata_entries.json"
-        else:
-            JSON = "data/entries_JSON_volume" + volume + ".json"
+        JSON = f"data/entries_JSON_volume{volume}.json" if volume != "wikidata" else "data/wikidata_entries.json"
 
-        dictionary2 = pd.read_json(JSON)
-        texts2 = dictionary2['text'].tolist()  # Converts the 'text' column to a list
-        vectors = self.encode_texts(texts2)
+        # Read JSON file directly into DataFrame
+        dictionary = pd.read_json(JSON)
+        if 'text' not in dictionary.columns:
+            raise ValueError("The 'text' column does not exist in the DataFrame")
 
-        collection_name = "collection_volume" + volume #If changed, also change in Qdrant_service.py
+        texts = dictionary['text'].tolist()
+        vectors = self.encode_texts(texts)
+
+        collection_name = "collection_volume" + volume
         vector_params = VectorParams(size=768, distance=Distance.COSINE)
 
         self.client.recreate_collection(
-            collection_name = collection_name,
-            vectors_config = vector_params 
+            collection_name=collection_name,
+            vectors_config=vector_params
         )
 
-        with open(JSON, "r") as file:
-            entries = json.load(file)
-
+        # Upload data to Qdrant
         self.client.upload_collection(
             collection_name=collection_name,
             vectors=vectors,
-            payload=entries,
+            payload=dictionary.to_dict(orient='records'),
             ids=None,  # Vector ids will be assigned automatically
-            batch_size=256,  # How many vectors will be uploaded in a single request?
+            batch_size=256  # How many vectors will be uploaded in a single request?
         )
         return "Upload complete"
 
@@ -59,18 +55,15 @@ class Qdrant_uploader:
             print("Current collections in Qdrant:")
             for collection in collections:
                 print(f"Collection Name: {collection.name}")
-            print(" ")    
+            print(" ")
             print("Which collection would you like to delete?")
             collection_name = input("Enter the collection name: ")
-            # Delete the collection
             self.client.delete_collection(collection_name=collection_name)
             print(f"Collection '{collection_name}' has been deleted.")
         else:
             print("No collections found.")
 
-
-
-uploader = Qdrant_uploader()
-uploader.upload_collection("wikidata")
-#uploader.delete_collection()
-
+# Example usage
+uploader = QdrantUploader()
+upload_status = uploader.upload_collection("2")
+print(upload_status)
