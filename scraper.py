@@ -208,7 +208,7 @@ def scraper(volume):
         else:
             all_text = scrapeVolume4Page(text, all_text, artcl_num)
             
-        if artcl_num == "1000":
+        if artcl_num == "800":
             if volume == "2":
                 if letter_before_volume == 'c' and volume_unicode_letter == 'r':
                     break
@@ -335,5 +335,5 @@ def to_json(volume):
 
 
 # For debugging in vs code 
-scraper("4")
+#scraper("4")
 #to_json("4")
