@@ -266,7 +266,7 @@ def scraper(volume):
             with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
                 f.write(cleaned_text)
 
-            print("Volume up to " + volume + " scraped and saved to file.")
+            print("Volume up to " + sub_volume_num + " scraped and saved to file.")
 
             if volume == "2":
                 if letter_before_volume == 'c' and volume_unicode_letter == 'r':
