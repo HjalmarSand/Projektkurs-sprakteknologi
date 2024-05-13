@@ -52,7 +52,7 @@ class WikidataSearch:
                     if coordinate_claim:
                         latitude = coordinate_claim[0]['mainsnak']['datavalue']['value']['latitude']
                         longitude = coordinate_claim[0]['mainsnak']['datavalue']['value']['longitude']
-                    description_and_location_details.append((entity_id, label, description, latitude, longitude))
+                        description_and_location_details.append((entity_id, label, description, latitude, longitude))
                 return description_and_location_details
         return []  # Return an empty list if no entities are found or if 'search' is not in the response
 
