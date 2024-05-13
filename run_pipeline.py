@@ -1,7 +1,8 @@
+# Requires docker to use Qdrant_uploader
+
 import argparse
 from scraper import scraper, text_formater, to_json
-from Qdrant_uploader import Qdrant_uploader
-from deprecated.wikidata_tojson import WikidataQuery
+#from Qdrant_uploader import QdrantUploader
 
 # Beatiful soup required
 
@@ -26,7 +27,7 @@ def main():
         to_json(args.volume)
 
     #Uploading the JSON-file to Qdrant
-    Qdrant_uploader().upload_collection(args.volume)
+    #Qdrant_uploader().upload_collection(args.volume)
 
 
 

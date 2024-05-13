@@ -29,26 +29,7 @@ def requests_retry_session(retries=5, backoff_factor=0.3, status_forcelist=(500,
 def get_url(base_url, artcl_num):
     return f"{base_url}{artcl_num}.html"
 
-def scrapeVolume2Page(page_text, all_text, artcl_num):
-    regex_pattern = r'^<br><b>(.*?)</b>'
-    start, end = page_text.find("<!-- mode=normal -->"), page_text.find("<!-- NEWIMAGE2 -->")
-    if start != -1 and end != -1:
-        page_text = page_text[start:end]
-
-    entry_on_page = 0
-    for line in page_text.splitlines():
-            matches_in_line = list(re.finditer(regex_pattern, line))
-            if matches_in_line:
-                for match in matches_in_line:
-                    matched_text = match.group(1)
-                    modified_line = re.sub(regex_pattern, f"entry: {matched_text} {artcl_num}_{entry_on_page}", line)
-                    entry_on_page += 1
-                    all_text += modified_line + '\n'
-            else:
-                all_text += line + '\n'
-    return all_text
-
-def get_entries_from_index_on_page_volume_4(page_text):
+def get_entries_from_index_on_page(page_text):
     regex_pattern = r'\-\s*([^,]+)'
     record_words = False
     entries = []
@@ -84,8 +65,71 @@ def get_entries_from_index_on_page_volume_4(page_text):
     # Reconstruct the string without diacritics
 #    return ''.join([c for c in normalized_string if not unicodedata.combining(c)])
 
-def scrapeVolume4Page(page_text, all_text, artcl_num):
-    entries_on_page = get_entries_from_index_on_page_volume_4(page_text)
+# TODO: Add a function to get the entries from the index page
+def scrapeVolume2Page(page_text, all_text, artcl_num, sub_volume_num):
+    entries_on_page_from_index = get_entries_from_index_on_page(page_text)
+    if entries_on_page_from_index:
+        entries_on_page_from_index = [entry for entry in entries_on_page_from_index if not entry[0].islower()]
+
+    regex_pattern = r'^<br><b>(.*?)</b>'
+    start, end = page_text.find("<!-- mode=normal -->"), page_text.find("<!-- NEWIMAGE2 -->")
+    if start != -1 and end != -1:
+        page_text = page_text[start:end]
+    else:
+        # If we cant find entries on the page we just want to continue to next
+        return all_text
+
+    entry_on_page = 0
+    look_for_index = 0
+    for line in page_text.splitlines():
+        # Check if the line contains a bold entry word and if so we have found an entry
+        bold_matches_in_line = list(re.finditer(regex_pattern, line))
+        if bold_matches_in_line:
+            for match in bold_matches_in_line:
+                matched_text = match.group(1)
+                modified_line = re.sub(regex_pattern, f"entry: {matched_text} {sub_volume_num}_{artcl_num}_{entry_on_page}", line)
+                entry_on_page += 1
+                all_text += modified_line + '\n'
+            continue
+        else:
+            all_text += line + '\n'
+
+        #if not entries_on_page_from_index:
+        #    continue
+
+        # If line did not contain bold entry word, we need to check if the line contains the entry word from the index
+        #found_entry = False
+        #num_spaces_in_entry_word = entries_on_page_from_index[look_for_index].count(" ")
+        #line_parts = line.split(" ")
+        #look_for_string = " ".join(line_parts[:num_spaces_in_entry_word + 1])
+
+        #closest_word, best_match_index = find_closest_word(look_for_string, 
+        #    ["<br>" + entries_on_page_from_index[i] for i in range(len(entries_on_page_from_index))])
+
+
+        #if closest_word:
+            #modified_line = re.sub(closest_word, f"entry: {entries_on_page[i]} {artcl_num}_{entry_on_page}", line)
+            # We only get after 4th index on closest word because we want to avoid the <br> tag
+            # Escape special characters in the regex pattern
+        #    look_for_string_escaped = re.escape(look_for_string)
+
+            # Use the escaped string in your regex substitution
+        #    modified_line = re.sub(look_for_string_escaped, f"entry: {look_for_string[4:]} {artcl_num}_{entry_on_page}", line)
+
+        #    all_text += modified_line + '\n'
+        #    entry_on_page += 1
+
+        #    found_entry = True
+                
+        #    look_for_index += best_match_index
+
+        #if not found_entry:
+        #    all_text += line + '\n'
+        
+    return all_text
+
+def scrapeVolume4Page(page_text, all_text, artcl_num, sub_volume_num):
+    entries_on_page = get_entries_from_index_on_page(page_text)
     if entries_on_page == None:
         return all_text
 
@@ -118,7 +162,6 @@ def scrapeVolume4Page(page_text, all_text, artcl_num):
         # any of the entry words begin on a line, but maybe performance would be too poor?
 
         found_entry = False
-        # TODO: Count the spaces in the look for words and hope that the spaces are not misspellings. Split the line by spaces and look for the number of spaces in the entry word + 1 or followed by a comma
         num_spaces_in_entry_word = entries_on_page[look_for_index].count(" ")
         line_parts = line.split(" ")
         look_for_string = " ".join(line_parts[:num_spaces_in_entry_word + 1])
@@ -134,7 +177,7 @@ def scrapeVolume4Page(page_text, all_text, artcl_num):
             look_for_string_escaped = re.escape(look_for_string)
 
             # Use the escaped string in your regex substitution
-            modified_line = re.sub(look_for_string_escaped, f"entry: {look_for_string[4:]} {artcl_num}_{entry_on_page}", line)
+            modified_line = re.sub(look_for_string_escaped, f"entry: {sub_volume_num}_{look_for_string[4:]} {artcl_num}_{entry_on_page}", line)
 
             all_text += modified_line + '\n'
             entry_on_page += 1
@@ -150,6 +193,7 @@ def scrapeVolume4Page(page_text, all_text, artcl_num):
 
 def scraper(volume):
     volume_unicode_letter = 'a'
+    sub_volume_num = 1
     if volume == "2":
         letter_before_volume = 'b'
         base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
@@ -200,15 +244,30 @@ def scraper(volume):
             #break  # Exit loop if failed request
 
         text = response.text
+        #with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
+        #        f.write(text)
         # Extract specific part
 
         # Process each line
         if volume == "2":
-            all_text = scrapeVolume2Page(text, all_text, artcl_num)
+            all_text = scrapeVolume2Page(text, all_text, artcl_num, sub_volume_num)
         else:
-            all_text = scrapeVolume4Page(text, all_text, artcl_num)
+            all_text = scrapeVolume4Page(text, all_text, artcl_num, sub_volume_num)
             
-        if artcl_num == "800":
+        if artcl_num == "0900":
+            # Use BeautifulSoup to clean up the entire text
+            # We clean the text and write it for each new volume so that not all progress is lost in case of a crash
+            soup = BeautifulSoup(all_text, 'html.parser')
+            cleaned_text = soup.get_text(separator='\n')
+
+            sub_volume_num += 1
+
+            # Write the cleaned text to a file
+            with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
+                f.write(cleaned_text)
+
+            print("Volume up to " + sub_volume_num + " scraped and saved to file.")
+
             if volume == "2":
                 if letter_before_volume == 'c' and volume_unicode_letter == 'r':
                     break
@@ -238,18 +297,22 @@ def scraper(volume):
             print(artcl_num)
 
 
-
+         
          #TODO: Remove this temp code 
         #if artcl_num == "0015":
+        #    with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
+                #f.write(cleaned_text)
+                #Non cleaned text version
+        #        f.write(all_text)
         #    break
 
     # Use BeautifulSoup to clean up the entire text
-    soup = BeautifulSoup(all_text, 'html.parser')
-    cleaned_text = soup.get_text(separator='\n')
+    #soup = BeautifulSoup(all_text, 'html.parser')
+    #cleaned_text = soup.get_text(separator='\n')
 
     # Write the cleaned text to a file
-    with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
-        f.write(cleaned_text)
+    #with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
+    #    f.write(cleaned_text)
 
     return cleaned_text
 
@@ -321,7 +384,7 @@ def to_json(volume):
             entries.append({
                 "entry_id": entry_id,
                 "entry": entry,
-                "text": text,
+                "text": text.strip(),
                 "qid": "0",  # assuming qid needs to be determined or updated later
                 "type": "0",  # assuming type needs to be determined or updated later
                 "volume": volume,
@@ -335,5 +398,5 @@ def to_json(volume):
 
 
 # For debugging in vs code 
-#scraper("4")
-#to_json("4")
+#scraper("2")
+#to_json("2")
