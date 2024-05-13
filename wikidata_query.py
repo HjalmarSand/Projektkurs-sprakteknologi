@@ -56,4 +56,4 @@ def get_description_and_locations_details(search_entry):
 description_and_location_details = get_description_and_locations_details('Stockholm')
 print(description_and_location_details)
 
-# To use with qdrant, loop through json and make a search with the head word, then compare the descriptions in qdrant to the descriptions in wikidata, if a match has been found according to a certain threshold, add the coordinates to the qdrant json
+# To use with qdrant, loop through json and make a search with the head word. Create a qdrant collection with the descriptions and headwords for the queries, then compare the descriptions in from dictionaries json to the descriptions in wikidata, if a match has been found according to a certain threshold, pair the headwords with the matched wikidata entity with their corresponding coordinates.
