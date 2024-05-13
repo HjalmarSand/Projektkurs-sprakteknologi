@@ -5,13 +5,12 @@ from sklearn.metrics.pairwise import cosine_similarity
 from transformers import AutoModel, AutoTokenizer  # Assuming use of transformers
 
 class WikidataSearch:
-    def __init__(self, language='sv', max_candidates=5, model_name='bert-base-multilingual-cased'):
+    def __init__(self, language='sv', max_candidates=5, model_name='KB/bert-base-swedish-cased-ner'):
         self.base_url = 'https://www.wikidata.org/w/api.php'
         self.language = language
-        self.max_candidates = max_candidates     
-        self.tok = AutoTokenizer.from_pretrained('KB/bert-base-swedish-cased-ner', use_fast=False)
-        self.model = AutoModel.from_pretrained('KB/bert-base-swedish-cased-ner')
-
+        self.max_candidates = max_candidates
+        self.tok = AutoTokenizer.from_pretrained(model_name, use_fast=False)
+        self.model = AutoModel.from_pretrained(model_name)
 
     def search_wikidata(self, search_term):
         params = {
@@ -38,31 +37,30 @@ class WikidataSearch:
 
     def get_description_and_locations(self, search_entry):
         entities = self.search_wikidata(search_entry)
-        if 'search' in entities and entities['search']:  # Check if there are search results
+        if 'search' in entities and entities['search']:
             details = self.get_entity_details([entity['id'] for entity in entities['search']])
-            if 'entities' in details:  # Check if the entities key is in the details
+            if 'entities' in details:
                 description_and_location_details = []
                 for entity_id, data in details['entities'].items():
                     label = data.get('labels', {}).get(self.language, {}).get('value', 'No label available')
                     description = data.get('descriptions', {}).get(self.language, {}).get('value', 'No description available')
                     claims = data.get('claims', {})
                     coordinate_claim = claims.get('P625', [])
-
                     latitude, longitude = None, None
                     if coordinate_claim:
                         latitude = coordinate_claim[0]['mainsnak']['datavalue']['value']['latitude']
                         longitude = coordinate_claim[0]['mainsnak']['datavalue']['value']['longitude']
                     description_and_location_details.append((entity_id, label, description, latitude, longitude))
                 return description_and_location_details
-        return []  # Return an empty list if no entities are found or if 'search' is not in the response
+        return []
 
     def encode_text(self, text):
         encoded_inputs = self.tok(text, return_tensors="pt", padding=True, truncation=True, max_length=512)
         with torch.no_grad():
             outputs = self.model(**encoded_inputs)
         embeddings = outputs.last_hidden_state.mean(dim=1)
-        return embeddings.squeeze().numpy()  # Assuming numpy array for compatibility with sklearn
-        
+        return embeddings.squeeze().numpy()
+
     def search_wikidata_by_json(self, file_path):
         with open(file_path, 'r', encoding='utf-8') as file:
             entries = json.load(file)
@@ -82,12 +80,23 @@ class WikidataSearch:
                     best_result = (qid, label, description, latitude, longitude)
 
             if best_result:
-                result = [(best_result[0], best_result[1], best_result[2], best_result[3], best_result[4], entry['entry_id'])]
-                results.append(result)
+                results.append({
+                    'entry_id': entry['entry_id'],
+                    'qid': best_result[0],
+                    'label': best_result[1],
+                    'description': best_result[2],
+                    'coordinates': {'latitude': best_result[3], 'longitude': best_result[4]},
+                    'similarity': best_similarity
+                })
             else:
-                results.append([])  # Append an empty list or some placeholder to indicate no match was found
+                results.append({'entry_id': entry['entry_id'], 'message': 'No suitable match found'})
+
+        # Save results to a JSON file
+        with open('search_results.json4', 'w', encoding='utf-8') as out_file:
+            json.dump(results, out_file, ensure_ascii=False, indent=4)
 
         return results
+
 # Example usage
 if __name__ == "__main__": 
     wikidata = WikidataSearch(language='sv', max_candidates=5)
