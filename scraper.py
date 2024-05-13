@@ -177,7 +177,7 @@ def scrapeVolume4Page(page_text, all_text, artcl_num, sub_volume_num):
             look_for_string_escaped = re.escape(look_for_string)
 
             # Use the escaped string in your regex substitution
-            modified_line = re.sub(look_for_string_escaped, f"entry: {sub_volume_num}_{look_for_string[4:]} {artcl_num}_{entry_on_page}", line)
+            modified_line = re.sub(look_for_string_escaped, f"entry: {look_for_string[4:]} {sub_volume_num}_{artcl_num}_{entry_on_page}", line)
 
             all_text += modified_line + '\n'
             entry_on_page += 1
@@ -233,7 +233,7 @@ def scraper(volume):
                 artcl_num = "0011"
                 if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
                     volume_unicode_letter = 'a'
-                    letter_before_volume = 'b'
+                    letter_before_volume = 'g'
                 else:
                     volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
 
@@ -260,13 +260,14 @@ def scraper(volume):
             soup = BeautifulSoup(all_text, 'html.parser')
             cleaned_text = soup.get_text(separator='\n')
 
-            sub_volume_num += 1
-
-            # Write the cleaned text to a file
-            with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
+            with open("data/scraped_volume" + str(volume) + ".txt", 'a', encoding='utf-8') as f:
                 f.write(cleaned_text)
 
-            print("Volume up to " + sub_volume_num + " scraped and saved to file.")
+            all_text = ""  # Reset all_text for the next volume
+
+            print("Volume up to " + str(sub_volume_num) + " scraped and saved to file.")
+
+            sub_volume_num += 1
 
             if volume == "2":
                 if letter_before_volume == 'c' and volume_unicode_letter == 'r':
@@ -286,7 +287,7 @@ def scraper(volume):
                 artcl_num = "0011"
                 if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
                     volume_unicode_letter = 'a'
-                    letter_before_volume = 'b'
+                    letter_before_volume = 'g'
                 else:
                     volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
 
@@ -346,7 +347,7 @@ def text_formater(volume):
 
 def parse_entry(sentence):
     # Regex pattern to capture the entry word(s), ID, and the following sentence
-    match = re.match(r'entry: (.+?) (\d+_\d+)(,? ?)(.+)', sentence)
+    match = re.match(r'entry: (.+?) (\d+_\d+_\d+)(,? ?)(.+)', sentence)
     if match:
         entry_word = match.group(1)  # The entry word(s)
         entry_id = match.group(2)    # The entry ID
@@ -398,5 +399,5 @@ def to_json(volume):
 
 
 # For debugging in vs code 
-#scraper("2")
+#scraper("4")
 #to_json("2")

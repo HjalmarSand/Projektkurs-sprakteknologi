@@ -1,20 +1,16 @@
-# Requires docker to use Qdrant_uploader
-
 import argparse
 from scraper import scraper, text_formater, to_json
 #from Qdrant_uploader import QdrantUploader
 
-# Beatiful soup required
-
 def main():
     print("Welcome to the pipeline!")
     parser = argparse.ArgumentParser(description="Scrape and process articles from runeberg.org.")
-    parser.add_argument("volume", type=str, help="The volume to scrape, either 2,4")
-    parser.add_argument("new_scrape", type=bool, help="Whether to redownload the articles or not")
+    parser.add_argument("volume", type=str, help="The volume to scrape, either 2 or 4")
+    parser.add_argument("--new_scrape", action='store_true', help="Whether to redownload the articles or not (specify this flag to enable redownloading)")
 
     args = parser.parse_args()
     if args.volume not in ["2", "4"]:
-        raise ValueError("Volume must be either 2, 4")
+        raise ValueError("Volume must be either 2 or 4")
     else:
         #Scraping the requested volume
         if args.new_scrape:
@@ -26,10 +22,8 @@ def main():
         #Converting the text to a JSON-file
         to_json(args.volume)
 
-    #Uploading the JSON-file to Qdrant
-    #Qdrant_uploader().upload_collection(args.volume)
-
-
+        #Uploading the JSON-file to Qdrant
+        #Qdrant_uploader().upload_collection(args.volume)
 
 if __name__ == "__main__":
     main()
