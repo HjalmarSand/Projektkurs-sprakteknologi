@@ -29,11 +29,38 @@ def requests_retry_session(retries=5, backoff_factor=0.3, status_forcelist=(500,
 def get_url(base_url, artcl_num):
     return f"{base_url}{artcl_num}.html"
 
+def clean_text(input_string):
+    # Regex pattern to find numeric values followed by a dot (and possibly whitespace)
+    numeric_pattern = r'\s*\d+\.\s*'
+    # Regex pattern to find and remove content within square brackets, including preceding spaces
+    bracket_pattern = r'\s*\[.*?\]'
+    # Regex pattern to find and remove numeric values followed by a closing parenthesis
+    number_parenthesis_pattern = r'\s*\d+\)\s*'
+    # Regex pattern to remove the specific apostrophe-like character
+    special_apostrophe_pattern = r'’'
+
+    # Remove numeric values followed by a dot
+    intermediate_cleaned_string = re.sub(numeric_pattern, ' ', input_string)
+    # Remove content within brackets and any preceding whitespace
+    intermediate_cleaned_string = re.sub(bracket_pattern, '', intermediate_cleaned_string)
+    # Remove numeric followed by a closing parenthesis and any surrounding whitespace
+    cleaned_string = re.sub(number_parenthesis_pattern, '', intermediate_cleaned_string)
+    # Remove the special apostrophe-like character
+    cleaned_string = re.sub(special_apostrophe_pattern, '', intermediate_cleaned_string)
+    
+    
+    # Additional clean-up to handle cases like multiple commas, especially following removed text
+    # Remove any additional spaces around commas and multiple commas if necessary
+    cleaned_string = re.sub(r'\s*,\s*', ', ', cleaned_string)  # Normalize spaces around commas
+    cleaned_string = re.sub(r',\s*,', ', ', cleaned_string)  # Handle consecutive commas
+
+    return cleaned_string
+
 def get_entries_from_index_on_page(page_text):
-    regex_pattern = r'\-\s*([^,]+)'
+    regex_pattern = r'\-\s*(.+)'
+
     record_words = False
     entries = []
-    seen_entries = set()
 
     for line in page_text.splitlines():
         # Finding entry words from page indexer if index line found
@@ -42,18 +69,11 @@ def get_entries_from_index_on_page(page_text):
                 match = re.search(regex_pattern, line)
                 if match:
                     entry = match.group(1).strip()
-                    #normalized_entry = normalize_chars(entry)
-                    # Only add entry if it's not already seen
-                    #if normalized_entry not in seen_entries:
-                    #    seen_entries.add(normalized_entry)
-                    #    entries.append(normalized_entry)
-
-                    if entry not in seen_entries:
-                        seen_entries.add(entry)
-                        entries.append(entry)
+                    entries.append(entry)
             else:
                 # Here we must have found all the entries on this page
-                return entries
+                cleaned_entries = [clean_text(s) for s in entries]
+                return cleaned_entries
 
         # Finding the index line, preparing for entry extraction
         if line.startswith("- <b>On this page / på denna sida</b>"):
@@ -68,11 +88,11 @@ def get_entries_from_index_on_page(page_text):
 # TODO: Add a function to get the entries from the index page
 def scrapeVolume2Page(page_text, all_text, artcl_num, sub_volume_num):
     entries_on_page_from_index = get_entries_from_index_on_page(page_text)
-    if entries_on_page_from_index:
-        entries_on_page_from_index = [entry for entry in entries_on_page_from_index if not entry[0].islower()]
+    if entries_on_page_from_index == None:
+        return all_text
 
     regex_pattern = r'^<br><b>(.*?)</b>'
-    start, end = page_text.find("<!-- mode=normal -->"), page_text.find("<!-- NEWIMAGE2 -->")
+    start, end = page_text.find("<!-- mode=normal -->") + len("<!-- mode=normal -->"), page_text.find("<!-- NEWIMAGE2 -->")
     if start != -1 and end != -1:
         page_text = page_text[start:end]
     else:
@@ -82,6 +102,8 @@ def scrapeVolume2Page(page_text, all_text, artcl_num, sub_volume_num):
     entry_on_page = 0
     look_for_index = 0
     for line in page_text.splitlines():
+
+        line = clean_text(line)
         # Check if the line contains a bold entry word and if so we have found an entry
         bold_matches_in_line = list(re.finditer(regex_pattern, line))
         if bold_matches_in_line:
@@ -89,42 +111,48 @@ def scrapeVolume2Page(page_text, all_text, artcl_num, sub_volume_num):
                 matched_text = match.group(1)
                 modified_line = re.sub(regex_pattern, f"entry: {matched_text} {sub_volume_num}_{artcl_num}_{entry_on_page}", line)
                 entry_on_page += 1
+                look_for_index += 1
                 all_text += modified_line + '\n'
+
+            if look_for_index >= len(entries_on_page_from_index):
+                break
             continue
-        else:
-            all_text += line + '\n'
+        #else:
+        #    all_text += line + '\n'
 
-        #if not entries_on_page_from_index:
-        #    continue
+        found_entry = False
+        line_parts = line.split(" ")
+        for i in range(5):
+        # We prepare for edit distance comparison between the text on the line and the index words
+            #num_spaces_in_entry_word = entries_on_page[look_for_index + min(i, len(entries_on_page) - 1 - look_for_index)].count(" ")
+            line_parts = line.split(" ")
+            look_for_string = " ".join(line_parts[:min(i, len(line_parts) - 1) + 1])
+            
+            # We look 2 index words ahead from the currently searched index word
+            closest_word, best_match_index = find_closest_word(look_for_string, ["<br>" + entries_on_page_from_index[look_for_index], "<br>" + entries_on_page_from_index[look_for_index + min(1, len(entries_on_page_from_index) - 1 - look_for_index)], "<br>" + entries_on_page_from_index[look_for_index + min(2, len(entries_on_page_from_index) - 1 - look_for_index)]])
 
-        # If line did not contain bold entry word, we need to check if the line contains the entry word from the index
-        #found_entry = False
-        #num_spaces_in_entry_word = entries_on_page_from_index[look_for_index].count(" ")
-        #line_parts = line.split(" ")
-        #look_for_string = " ".join(line_parts[:num_spaces_in_entry_word + 1])
-
-        #closest_word, best_match_index = find_closest_word(look_for_string, 
-        #    ["<br>" + entries_on_page_from_index[i] for i in range(len(entries_on_page_from_index))])
+            if closest_word:
+                break
 
 
-        #if closest_word:
-            #modified_line = re.sub(closest_word, f"entry: {entries_on_page[i]} {artcl_num}_{entry_on_page}", line)
-            # We only get after 4th index on closest word because we want to avoid the <br> tag
-            # Escape special characters in the regex pattern
-        #    look_for_string_escaped = re.escape(look_for_string)
+        if closest_word:
+            look_for_string_escaped = re.escape(look_for_string)
 
             # Use the escaped string in your regex substitution
-        #    modified_line = re.sub(look_for_string_escaped, f"entry: {look_for_string[4:]} {artcl_num}_{entry_on_page}", line)
+            modified_line = re.sub(look_for_string_escaped, f"entry: {look_for_string[4:]} {artcl_num}_{entry_on_page}", line)
 
-        #    all_text += modified_line + '\n'
-        #    entry_on_page += 1
+            all_text += modified_line + '\n'
+            entry_on_page += 1
 
-        #    found_entry = True
+            found_entry = True
                 
-        #    look_for_index += best_match_index
+            look_for_index += (best_match_index + 1)
 
-        #if not found_entry:
-        #    all_text += line + '\n'
+            if look_for_index >= len(entries_on_page_from_index):
+                break
+
+        if not found_entry:
+            all_text += line + '\n'
         
     return all_text
 
@@ -137,16 +165,6 @@ def scrapeVolume4Page(page_text, all_text, artcl_num, sub_volume_num):
     look_for_index = 0
     start, end = page_text.find("<!-- mode=normal -->") + len("<!-- mode=normal -->"), page_text.find("<!-- NEWIMAGE2 -->")
 
-    # We filter any entries starting with a lowercase letter, because there are complications with false matches on lines that start with the same lower case letter 
-    entries_on_page = [entry for entry in entries_on_page if not entry[0].islower()]
-
-    # Maybe remove because redundant with edit distance?
-    # Sometimes there are issues with the index having for example a.a. while the entry word is ä.ä. 
-    # I will naively assume that this is only a problem with letters that have dots on them, and process a word without dots
-    # to find a match 
-    #for i in range(len(entries_on_page)):
-    #    entries_on_page[i] = normalize_chars(entries_on_page[i])
-
     if start != -1 and end != -1:
         page_text = "<br>" + page_text[start:end]
     else:
@@ -154,25 +172,29 @@ def scrapeVolume4Page(page_text, all_text, artcl_num, sub_volume_num):
         return all_text
     
     for line in page_text.splitlines():
+        
+        #if not clean_text(line) == line:
+        #    print("Cleaned line: " + clean_text(line))
+            #only for break point
+        #    t = 0
 
-        # I just realized that in the indexes they dont repeat the entry word if they have several descriptions for it
-        # This means that I need to expect that each entry word can appear multiple times
-        # A pattern I should look for is expecting all multiples of entry words to follow eachother
-        # So I should look for the current entry word and the next one in each line. I could also just check to see if 
-        # any of the entry words begin on a line, but maybe performance would be too poor?
+        line = clean_text(line)
 
         found_entry = False
-        num_spaces_in_entry_word = entries_on_page[look_for_index].count(" ")
         line_parts = line.split(" ")
-        look_for_string = " ".join(line_parts[:num_spaces_in_entry_word + 1])
-        
-        # We look 2 index words ahead from the currently searched index word
-        closest_word, best_match_index = find_closest_word(look_for_string, ["<br>" + entries_on_page[look_for_index], "<br>" + entries_on_page[look_for_index + min(1, len(entries_on_page) - 1 - look_for_index)], "<br>" + entries_on_page[look_for_index + min(2, len(entries_on_page) - 1 - look_for_index)]])
+        for i in range(5):
+        # We prepare for edit distance comparison between the text on the line and the index words
+            #num_spaces_in_entry_word = entries_on_page[look_for_index + min(i, len(entries_on_page) - 1 - look_for_index)].count(" ")
+            line_parts = line.split(" ")
+            look_for_string = " ".join(line_parts[:min(i, len(line_parts) - 1) + 1])
+            
+            # We look 2 index words ahead from the currently searched index word
+            closest_word, best_match_index = find_closest_word(look_for_string, ["<br>" + entries_on_page[look_for_index], "<br>" + entries_on_page[look_for_index + min(1, len(entries_on_page) - 1 - look_for_index)], "<br>" + entries_on_page[look_for_index + min(2, len(entries_on_page) - 1 - look_for_index)]])
 
-        #if line.startswith("<br>" + entries_on_page[i] + " ") or line.startswith("<br>" + entries_on_page[i] + ","):
+            if closest_word:
+                break
+       
         if closest_word:
-            #modified_line = re.sub(closest_word, f"entry: {entries_on_page[i]} {artcl_num}_{entry_on_page}", line)
-            # We only get after 4th index on closest word because we want to avoid the <br> tag
             # Escape special characters in the regex pattern
             look_for_string_escaped = re.escape(look_for_string)
 
@@ -184,7 +206,10 @@ def scrapeVolume4Page(page_text, all_text, artcl_num, sub_volume_num):
 
             found_entry = True
                 
-            look_for_index += best_match_index
+            look_for_index += (best_match_index + 1)
+
+            if look_for_index >= len(entries_on_page):
+                break
 
         if not found_entry:
             all_text += line + '\n'
@@ -200,6 +225,8 @@ def scraper(volume):
         artcl_num = "0013"
     elif volume == "4":
         letter_before_volume = 'f'
+        # TODO: Remove this temp code
+        letter_before_volume = 'g'
         base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
         artcl_num = "0011"
     else:
@@ -301,10 +328,10 @@ def scraper(volume):
          
          #TODO: Remove this temp code 
         #if artcl_num == "0015":
+        #    soup = BeautifulSoup(all_text, 'html.parser')
+        #    cleaned_text = soup.get_text(separator='\n')
         #    with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
-                #f.write(cleaned_text)
-                #Non cleaned text version
-        #        f.write(all_text)
+        #        f.write(cleaned_text)
         #    break
 
     # Use BeautifulSoup to clean up the entire text
@@ -322,14 +349,12 @@ def text_formater(volume):
         # Initialize an empty list to hold processed lines
         processed_lines = []
         newline_count = 0
-        entry_index_on_page = 0
 
         # Loop through each line, checking if it's empty or not
         for line in file.readlines():
             if line.strip():  # If the line is not empty (ignoring whitespace)
                 # Add the non-empty line to the list, ensuring it ends with a space for proper joining
                 if newline_count > 1 and line.startswith("entry:"):
-
                     processed_lines.append('\n' + line)
                 else:
                     processed_lines.append(line)
@@ -352,7 +377,7 @@ def parse_entry(sentence):
         entry_word = match.group(1)  # The entry word(s)
         entry_id = match.group(2)    # The entry ID
         description = match.group(3) # The sentence describing the entry
-        return entry_word, entry_id, description
+        return entry_word, entry_id, entry_word + " " + description
     return None, None, None  # Return None if no match is found
 
 def to_json(volume):
@@ -399,5 +424,5 @@ def to_json(volume):
 
 
 # For debugging in vs code 
-#scraper("4")
+scraper("4")
 #to_json("2")

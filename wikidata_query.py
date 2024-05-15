@@ -44,7 +44,9 @@ class WikidataSearch:
                 description_and_location_details = []
                 for entity_id, data in details['entities'].items():
                     label = data.get('labels', {}).get(self.language, {}).get('value', 'No label available')
-                    description = data.get('descriptions', {}).get(self.language, {}).get('value', 'No description available')
+                    description = data.get('descriptions', {}).get('sv', {}).get('value', 'Beskrivning saknas')
+                    if description == 'Beskrivning saknas':
+                        description = data.get('descriptions', {}).get('eng', {}).get('value', 'No description available')
                     claims = data.get('claims', {})
                     coordinate_claim = claims.get('P625', [])
 
