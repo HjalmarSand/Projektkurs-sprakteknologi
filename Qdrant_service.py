@@ -4,7 +4,7 @@ from neural_searcher import NeuralSearcher
 app = FastAPI()
 
 # Create a neural searcher instance
-print("Please enter the volume use wish to use, for example: 2")
+print("Please enter the volume use wish to use, for example: 2, 4 or wikidata:")
 input_volume = input()
 COLLECTION_NAME = "collection_volume" + input_volume #If changed, also change in Qdrant_uploader.py 
 neural_searcher = NeuralSearcher(collection_name=COLLECTION_NAME)
