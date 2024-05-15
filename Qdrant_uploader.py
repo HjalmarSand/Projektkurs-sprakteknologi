@@ -23,11 +23,11 @@ class QdrantUploader:
         JSON = f"data/entries_JSON_volume{volume}.json" if volume != "wikidata" else "data/wikidata_entries.json"
 
         # Read JSON file directly into DataFrame
-        dictionary = pd.read_json(JSON)
+        dictionary = pd.read_json(JSON, dtype={"entry_id": str})
         if 'text' not in dictionary.columns:
             raise ValueError("The 'text' column does not exist in the DataFrame")
-
-        texts = dictionary['text'].tolist()
+            
+        texts =  dictionary['text'].tolist()
         vectors = self.encode_texts(texts)
 
         collection_name = "collection_volume" + volume
@@ -63,7 +63,7 @@ class QdrantUploader:
         else:
             print("No collections found.")
 
-# Example usage
-uploader = QdrantUploader()
-upload_status = uploader.upload_collection("2")
-print(upload_status)
+if __name__ == "__main__":
+    uploader = QdrantUploader()
+    upload_status = uploader.upload_collection("4")
+    #uploader.delete_collection()

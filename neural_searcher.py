@@ -21,17 +21,18 @@ class NeuralSearcher:
         embeddings = outputs.last_hidden_state.mean(dim=1)  # Mean pooling
         return embeddings.squeeze().tolist()  # Convert to Python list
     
-    def search(self, text: str):
+    def search(self, text: str, score_threshold=0.8): #If score_threshold is 0, it will return all results
         # Convert text query into vector
         vector = self.encode_text(text)  # Assuming the function now handles single text input
 
-        # Use `vector` to search for the closest vectors in the collection
         search_result = self.qdrant_client.search(
-            collection_name=self.collection_name,
-            query_vector=vector,    
-            limit=5  # Get the top 5 closest results
-            #TODO: Add filter for volume and wikidata
+        collection_name=self.collection_name,
+        query_vector=vector,    
+        top=1,
+        distance = 'cosine'  # Get the top 5 closest results
         )
+        # Use `vector` to search for the closest vectors in the collection
+        
         print("Search result:", search_result)
         return search_result
         # Extract the payloads from the search results

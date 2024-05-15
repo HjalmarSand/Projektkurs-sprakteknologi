@@ -7,7 +7,7 @@ from sklearn.linear_model import LogisticRegression
 def classifier(volume: str):
     
     # Load CSV file with manually labeled data
-    df = pd.read_csv("data/clean_data_classifier.csv", names=["text", "is_location"], encoding='utf-8')
+    df = pd.read_csv("csv/clean_data_classifier.csv", names=["text", "is_location"], encoding='utf-8')
 
     vectorizer = TfidfVectorizer(encoding='utf-8')
     X = vectorizer.fit_transform(df["text"])
@@ -45,4 +45,5 @@ def classifier(volume: str):
         json.dump(non_locations, non_loc_file, indent=4, ensure_ascii=False)
 
 # Call the classifier with the specific volume
-classifier("2")
+if __name__ == "__main__":
+    classifier("2")
