@@ -4,6 +4,7 @@ import torch
 from sklearn.metrics.pairwise import cosine_similarity
 from transformers import AutoModel, AutoTokenizer  # Assuming use of transformers
 
+#TODO: If we dont find a description in swedish, we should try to find one in english and translate it to swedish?
 class WikidataSearch:
     def __init__(self, language='sv', max_candidates=5, model_name='bert-base-multilingual-cased'):
         self.base_url = 'https://www.wikidata.org/w/api.php'
@@ -62,34 +63,62 @@ class WikidataSearch:
             outputs = self.model(**encoded_inputs)
         embeddings = outputs.last_hidden_state.mean(dim=1)
         return embeddings.squeeze().numpy()  # Assuming numpy array for compatibility with sklearn
-        
-    def search_wikidata_by_json(self, file_path):
+    
+    def search_wikidata_by_json(self, file_path, similarity_threshold=0.8):
         with open(file_path, 'r', encoding='utf-8') as file:
             entries = json.load(file)
 
         results = []
         for entry in entries:
-            best_similarity = 0
+            best_similarity = similarity_threshold #If we dont find any scores above this, we will not save any result
             best_result = None
             entry_text = self.encode_text(entry['text'])
             descriptions = self.get_description_and_locations(entry['entry'])
-
+            found_same_name = False
             for qid, label, description, latitude, longitude in descriptions:
-                label_encoded = self.encode_text(label)
+                label_encoded = self.encode_text(label + description)
                 similarity = cosine_similarity([entry_text], [label_encoded])[0][0]
-                if similarity > best_similarity:
-                    best_similarity = similarity
-                    best_result = (qid, label, description, latitude, longitude)
+
+                if similarity > best_similarity: #If we find the same name, it will overwrite the previous result if similiarity is higher
+                    if label == entry['entry']:
+                        best_result = (qid, latitude, longitude)
+                        best_similarity = similarity
+                        found_same_name = True
+                    elif label != 'No label available' and found_same_name == False: #If we have not found a result with the same name, we will save the first result with a different name
+                        best_result = (qid, latitude, longitude)
+                        best_similarity = similarity
+                        
 
             if best_result:
-                result = [(best_result[0], best_result[1], best_result[2], best_result[3], best_result[4], entry['entry_id'])]
+                result = (best_result[0], entry['entry'] + entry['text'], best_result[1], best_result[2], entry['entry_id'])
                 results.append(result)
-            else:
-                results.append([])  # Append an empty list or some placeholder to indicate no match was found
 
         return results
+    
+    def save_results_to_json(self, file_path):
+        results = wikidata.search_wikidata_by_json('data/entries_JSON_volume4.json')
+        transformed_data = []
+        for entry in results:
+            transformed_entry = {
+                "text": entry[1],  # Assuming you want to format the text this way
+                "is_loc": 1,  # Assuming all entries are locations
+                "qid": entry[0],
+                "latitude": entry[2],
+                "longitude": entry[3], 
+                "entry_id": entry[4],
+            }
+            transformed_data.append(transformed_entry)
+
+        # Save to a JSON file
+        with open(file_path, 'w', encoding='utf-8') as file:
+            json.dump(transformed_data, file, ensure_ascii=False, indent=4)
+
+    def evaluate():
+        #TODO
+        return None
+    
+
 # Example usage
 if __name__ == "__main__": 
     wikidata = WikidataSearch(language='sv', max_candidates=5)
-    search_results = wikidata.search_wikidata_by_json('data/entries_JSON_volume4.json')
-    print(search_results)
+    wikidata.save_results_to_json('formatted_data.json')
