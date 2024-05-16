@@ -1,0 +1,22 @@
+[
+    {
+        "qdrant": {
+            "collection": "collection_volume2",
+            "input_data": "data/entries_JSON_volume2.json"
+        } 
+    },
+
+    {
+        "encoder": {
+            "Tokenizer": "KB/bert-base-swedish-cased-ner",
+            "Model": "KB/bert-base-swedish-cased-ner"   
+        }
+    },
+
+    {
+        "visualization": {
+            "data": "data/volume2.json",
+            "image": "data/Visualization.png" 
+        }
+    }
+]

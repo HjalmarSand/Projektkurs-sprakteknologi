@@ -3,15 +3,13 @@ from transformers import AutoModel, AutoTokenizer
 import torch
 import numpy as np
 
-class NeuralSearcher:
-    def __init__(self, collection_name):
-        self.collection_name = collection_name
-        # Initialize encoder model
-        self.tok = AutoTokenizer.from_pretrained('KB/bert-base-swedish-cased-ner', use_fast=False)
-        self.model = AutoModel.from_pretrained('KB/bert-base-swedish-cased-ner')
-        self.model.eval()  # Set the model to evaluation mode
-        # Initialize Qdrant client
+class QdrantSearcher:
+    def __init__(self, settings):
+        self.collection_name = settings["qdrant"]["collection_name"]
+        self.tok = AutoTokenizer.from_pretrained(settings["encoder"]["Tokenizer"], use_fast=False)
+        self.model = AutoModel.from_pretrained(settings["encoder"]["Model"])
         self.qdrant_client = QdrantClient("http://localhost:6333")
+        self.threshold = settings["qdrant"]["searcher_threshold"]
     
     def encode_text(self, text):
         # Note the change here to handle single text input
@@ -21,10 +19,9 @@ class NeuralSearcher:
         embeddings = outputs.last_hidden_state.mean(dim=1)  # Mean pooling
         return embeddings.squeeze().tolist()  # Convert to Python list
     
-    def search(self, text: str, score_threshold=0.8): #If score_threshold is 0, it will return all results
+    def search(self, text: str): #TODO: implement threshold
         # Convert text query into vector
         vector = self.encode_text(text)  # Assuming the function now handles single text input
-
         search_result = self.qdrant_client.search(
         collection_name=self.collection_name,
         query_vector=vector,    
