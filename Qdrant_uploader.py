@@ -4,7 +4,6 @@ from qdrant_client import QdrantClient
 from qdrant_client.http.models import VectorParams, Distance
 from transformers import AutoModel, AutoTokenizer
 
-
 class QdrantUploader:
     def __init__(self):
         self.tokenizer = AutoTokenizer.from_pretrained('KB/bert-base-swedish-cased-ner', use_fast=False)
@@ -12,23 +11,28 @@ class QdrantUploader:
         self.model.eval()  # Set the model to evaluation mode
         self.client = QdrantClient("http://localhost:6333")
 
-    def encode_texts(self, text_list):
-        encoded_inputs = self.tokenizer(text_list, padding=True, truncation=True, return_tensors="pt", max_length=512)
-        with torch.no_grad():
-            outputs = self.model(**encoded_inputs)
-        embeddings = outputs.last_hidden_state.mean(dim=1).cpu().numpy()
-        return embeddings
+    def encode_texts(self, text_list, batch_size=32):
+        # Process texts in batches to reduce memory usage
+        all_embeddings = []
+        for i in range(0, len(text_list), batch_size):
+            batch_texts = text_list[i:i + batch_size]
+            encoded_inputs = self.tokenizer(batch_texts, padding=True, truncation=True, return_tensors="pt", max_length=512)
+            with torch.no_grad():
+                outputs = self.model(**encoded_inputs)
+            embeddings = outputs.last_hidden_state.mean(dim=1).cpu().numpy()
+            all_embeddings.extend(embeddings)
+            print(f"Encoded {i + len(batch_texts)} out of {len(text_list)}")
+        return all_embeddings
 
     def upload_collection(self, volume: str, run_offline: bool = True):
         JSON = f"data/entries_JSON_volume{volume}.json" if volume != "wikidata" else "data/wikidata_entries.json"
-
-        # Read JSON file directly into DataFrame
         dictionary = pd.read_json(JSON, dtype={"entry_id": str})
         if 'text' not in dictionary.columns:
             raise ValueError("The 'text' column does not exist in the DataFrame")
-            
-        texts =  dictionary['text'].tolist()
-        vectors = self.encode_texts(texts)
+
+        texts = dictionary['text'].tolist()
+        batch_size = 32  # Adjust based on your system's capabilities
+        vectors = self.encode_texts(texts, batch_size=batch_size)
 
         collection_name = "collection_volume" + volume
         vector_params = VectorParams(size=768, distance=Distance.COSINE)
@@ -38,16 +42,20 @@ class QdrantUploader:
             vectors_config=vector_params
         )
 
-        # Upload data to Qdrant
-        self.client.upload_collection(
-            collection_name=collection_name,
-            vectors=vectors,
-            payload=dictionary.to_dict(orient='records'),
-            ids=None,  # Vector ids will be assigned automatically
-            batch_size=256  # How many vectors will be uploaded in a single request?
-        )
-        return "Upload complete"
+        # Upload vectors in batches
+        for i in range(0, len(vectors), batch_size):
+            batch_vectors = vectors[i:i + batch_size]
+            batch_payload = dictionary.iloc[i:i + batch_size].to_dict(orient='records')
+            self.client.upload_collection(
+                collection_name=collection_name,
+                vectors=batch_vectors,
+                payload=batch_payload,
+                batch_size=batch_size
+            )
+            print(f"Uploaded {i + len(batch_vectors)} out of {len(vectors)}")
 
+        return "Upload complete"
+    
     def delete_collection(self):
         response = self.client.http.collections_api.get_collections()
         collections = response.result.collections
@@ -63,7 +71,9 @@ class QdrantUploader:
         else:
             print("No collections found.")
 
+    
+
 if __name__ == "__main__":
     uploader = QdrantUploader()
     upload_status = uploader.upload_collection("4")
-    #uploader.delete_collection()
+    print(upload_status)
