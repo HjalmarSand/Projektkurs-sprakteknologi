@@ -33,6 +33,11 @@ class EntryMatcher:
             for result in results:
                 writer.writerow(result)
 
+    def evaluate(self):
+        #TODO
+        csv.reader()
+        return None
+
 
 if __name__ == "__main__":
     # Usage of the class

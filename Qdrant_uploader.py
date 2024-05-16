@@ -6,9 +6,10 @@ from transformers import AutoModel, AutoTokenizer
 
 
 class QdrantUploader:
-    def __init__(self):
-        self.tokenizer = AutoTokenizer.from_pretrained('KB/bert-base-swedish-cased-ner', use_fast=False)
-        self.model = AutoModel.from_pretrained('KB/bert-base-swedish-cased-ner')
+    def __init__(self, settings):
+        self.settings = settings
+        self.tokenizer = AutoTokenizer.from_pretrained(settings["encoder"]["Tokenizer"], use_fast=False)
+        self.model = AutoModel.from_pretrained(settings["encoder"]["Model"])
         self.model.eval()  # Set the model to evaluation mode
         self.client = QdrantClient("http://localhost:6333")
 
@@ -19,18 +20,19 @@ class QdrantUploader:
         embeddings = outputs.last_hidden_state.mean(dim=1).cpu().numpy()
         return embeddings
 
-    def upload_collection(self, volume: str, run_offline: bool = True):
-        JSON = f"data/entries_JSON_volume{volume}.json" if volume != "wikidata" else "data/wikidata_entries.json"
+    def upload_collection(self):
+        JSON = self.settings["qdrant"]["input_data"] 
 
         # Read JSON file directly into DataFrame
         dictionary = pd.read_json(JSON, dtype={"entry_id": str})
+
         if 'text' not in dictionary.columns:
             raise ValueError("The 'text' column does not exist in the DataFrame")
             
         texts =  dictionary['text'].tolist()
         vectors = self.encode_texts(texts)
 
-        collection_name = "collection_volume" + volume
+        collection_name = self.settings["qdrant"]["collection_name"]
         vector_params = VectorParams(size=768, distance=Distance.COSINE)
 
         self.client.recreate_collection(
@@ -65,5 +67,5 @@ class QdrantUploader:
 
 if __name__ == "__main__":
     uploader = QdrantUploader()
-    upload_status = uploader.upload_collection("4")
+    upload_status = uploader.upload_collection()
     #uploader.delete_collection()
