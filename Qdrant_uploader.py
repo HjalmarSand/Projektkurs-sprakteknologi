@@ -36,6 +36,7 @@ class QdrantUploader:
 
         texts = dictionary['text'].tolist()
         batch_size = 32  # Adjust based on your system's capabilities
+        # TODO: vectors cant hold all the encodings in size, need to create batches for vectors as well
         vectors = self.encode_texts(texts, batch_size=batch_size)
 
         collection_name = self.settings["qdrant"]["collection_name"]
