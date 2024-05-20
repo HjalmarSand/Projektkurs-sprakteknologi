@@ -1,5 +1,6 @@
 import torch
 import pandas as pd
+import json
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import VectorParams, Distance
 from transformers import AutoModel, AutoTokenizer
@@ -79,6 +80,8 @@ class QdrantUploader:
     
 
 if __name__ == "__main__":
-    uploader = QdrantUploader()
+    with open('settings.json') as f:
+        config = json.load(f)[0]
+    uploader = QdrantUploader(config)
     upload_status = uploader.upload_collection()
     #uploader.delete_collection()
