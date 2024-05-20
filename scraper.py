@@ -85,16 +85,13 @@ def get_entries_from_index_on_page(page_text):
     # Reconstruct the string without diacritics
 #    return ''.join([c for c in normalized_string if not unicodedata.combining(c)])
 
-# TODO: Add a function to get the entries from the index page
-def scrapeVolume2Page(page_text, all_text, artcl_num, sub_volume_num):
+def scrapeVolumePage(page_text, all_text, artcl_num, sub_volume_num):
     entries_on_page_from_index = get_entries_from_index_on_page(page_text)
-    if entries_on_page_from_index == None:
-        return all_text
 
     regex_pattern = r'^<br><b>(.*?)</b>'
     start, end = page_text.find("<!-- mode=normal -->") + len("<!-- mode=normal -->"), page_text.find("<!-- NEWIMAGE2 -->")
     if start != -1 and end != -1:
-        page_text = page_text[start:end]
+        page_text = "<br>" + page_text[start:end]
     else:
         # If we cant find entries on the page we just want to continue to next
         return all_text
@@ -113,12 +110,18 @@ def scrapeVolume2Page(page_text, all_text, artcl_num, sub_volume_num):
                 entry_on_page += 1
                 look_for_index += 1
                 all_text += modified_line + '\n'
-
-            if look_for_index >= len(entries_on_page_from_index):
-                break
             continue
         #else:
         #    all_text += line + '\n'
+        
+        # If there is no bold match but we dont have any index to rely on, or we have passed the length of the index we just continue to next line
+        if entries_on_page_from_index == None:
+            all_text += line + '\n'
+            continue
+        # we need to break these two evaluations appart so that we avoid len of None issue
+        elif look_for_index >= len(entries_on_page_from_index):
+            all_text += line + '\n'
+            continue
 
         found_entry = False
         line_parts = line.split(" ")
@@ -156,7 +159,9 @@ def scrapeVolume2Page(page_text, all_text, artcl_num, sub_volume_num):
         
     return all_text
 
-def scrapeVolume4Page(page_text, all_text, artcl_num, sub_volume_num):
+
+"Deprecated, volume 4 also has some bold text later in the dictionary so we can just use the utility of volume 2 scraper"
+"""def scrapeVolume4Page(page_text, all_text, artcl_num, sub_volume_num):
     entries_on_page = get_entries_from_index_on_page(page_text)
     if entries_on_page == None:
         return all_text
@@ -214,9 +219,12 @@ def scrapeVolume4Page(page_text, all_text, artcl_num, sub_volume_num):
         if not found_entry:
             all_text += line + '\n'
         
-    return all_text
+    return all_text"""
 
 def scraper(volume):
+    with open("training_data.txt", 'w', encoding='utf-8') as f:
+            f.write("")
+    print("Starting scrape for volume " + volume + "...")
     volume_unicode_letter = 'a'
     sub_volume_num = 1
     if volume == "2":
@@ -225,10 +233,15 @@ def scraper(volume):
         artcl_num = "0013"
     elif volume == "4":
         letter_before_volume = 'f'
-        # TODO: Remove this temp code
-        letter_before_volume = 'g'
+        # TODO: Remove this temp code------------------
+        #letter_before_volume = 'f'
+        #volume_unicode_letter = 't'
+        #--------------
         base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
         artcl_num = "0011"
+        # TODO: Remove this temp code------------------
+        #artcl_num = "0900"
+        # ------------
     else:
         print("Invalid volume number. Please enter either '2' or '4'.")
         return 1
@@ -237,62 +250,23 @@ def scraper(volume):
     session = requests_retry_session()
 
     while True:
+        # TODO: Remove this temp code------------------
+        #artcl_num = "0900"
+        # ------------
         url = get_url(base_url, artcl_num)
         #response = requests.get(url)
         response = session.get(url) # Use the retry session to handle failed requests
 
         if response.status_code != 200:
-            if volume == "2":
-                if letter_before_volume == 'c' and volume_unicode_letter == 'r':
-                    break
-
-                artcl_num = "0013"
-                if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
-                    volume_unicode_letter = 'a'
-                    letter_before_volume = 'c'
-                else:
-                    volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
-            else:
-                # if we have previously reached the last volume for the 4th edition we break
-                if letter_before_volume == 'g' and volume_unicode_letter == 'b':
-                    break
-
-                artcl_num = "0011"
-                if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
-                    volume_unicode_letter = 'a'
-                    letter_before_volume = 'g'
-                else:
-                    volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
-
-            base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
-            url = get_url(base_url, artcl_num)
-            response = session.get(url) # Use the retry session to handle failed requests
-            
-            #break  # Exit loop if failed request
-
-        text = response.text
-        #with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
-        #        f.write(text)
-        # Extract specific part
-
-        # Process each line
-        if volume == "2":
-            all_text = scrapeVolume2Page(text, all_text, artcl_num, sub_volume_num)
-        else:
-            all_text = scrapeVolume4Page(text, all_text, artcl_num, sub_volume_num)
-            
-        if artcl_num == "0900":
-            # Use BeautifulSoup to clean up the entire text
-            # We clean the text and write it for each new volume so that not all progress is lost in case of a crash
             soup = BeautifulSoup(all_text, 'html.parser')
             cleaned_text = soup.get_text(separator='\n')
-
             with open("data/scraped_volume" + str(volume) + ".txt", 'a', encoding='utf-8') as f:
                 f.write(cleaned_text)
 
             all_text = ""  # Reset all_text for the next volume
 
-            print("Volume up to " + str(sub_volume_num) + " scraped and saved to file.")
+            print(artcl_num + " scraped")
+            print("Sub-volume up to " + str(sub_volume_num) + " of dictionary volume " + volume + " scraped and saved to file.")
 
             sub_volume_num += 1
 
@@ -313,16 +287,72 @@ def scraper(volume):
 
                 artcl_num = "0011"
                 if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
-                    volume_unicode_letter = 'a'
                     letter_before_volume = 'g'
+                    volume_unicode_letter = 'a'
+                else:
+                    volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
+
+            base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
+            url = get_url(base_url, artcl_num)
+            response = session.get(url) # Use the retry session to handle failed requests
+            
+            #break  # Exit loop if failed request
+
+        text = response.text
+        #with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
+        #        f.write(text)
+        # Extract specific part
+
+        # Process each line
+        #if volume == "2":
+        all_text = scrapeVolumePage(text, all_text, artcl_num, sub_volume_num)
+        #else:
+        #    all_text = scrapeVolume4Page(text, all_text, artcl_num, sub_volume_num)
+            
+        if artcl_num == "0900":
+            # Use BeautifulSoup to clean up the entire text
+            # We clean the text and write it for each new volume so that not all progress is lost in case of a crash
+            soup = BeautifulSoup(all_text, 'html.parser')
+            cleaned_text = soup.get_text(separator='\n')
+
+            with open("data/scraped_volume" + str(volume) + ".txt", 'a', encoding='utf-8') as f:
+                f.write(cleaned_text)
+
+            all_text = ""  # Reset all_text for the next volume
+
+            print(artcl_num + " scraped")
+            print("Sub-volume up to " + str(sub_volume_num) + " of dictionary volume " + volume + " scraped and saved to file.")
+
+            sub_volume_num += 1
+
+            if volume == "2":
+                if letter_before_volume == 'c' and volume_unicode_letter == 'r':
+                    break
+
+                artcl_num = "0013"
+                if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
+                    volume_unicode_letter = 'a'
+                    letter_before_volume = 'c'
+                else:
+                    volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
+            else:
+                # if we have previously reached the last volume for the 4th edition we break
+                if letter_before_volume == 'g' and volume_unicode_letter == 'b':
+                    break
+
+                artcl_num = "0011"
+                if volume_unicode_letter == 't': # for some reason the volume 4 goes from a to t and then switches the 2nd last letter in the base url
+                    letter_before_volume = 'g'
+                    volume_unicode_letter = 'a'
                 else:
                     volume_unicode_letter = chr(ord(volume_unicode_letter) + 1)
 
             base_url = "https://runeberg.org/nf" + letter_before_volume + volume_unicode_letter + "/"
         else:
             # Increment article number
+            print(artcl_num + " scraped")
             artcl_num = str(int(artcl_num) + 1).zfill(4)
-            print(artcl_num)
+            
 
 
          
@@ -424,5 +454,10 @@ def to_json(volume):
 
 
 # For debugging in vs code 
-scraper("4")
-#to_json("2")
+if __name__ == "__main__":
+#    scraper("2")
+#    text_formater("2")
+#    to_json("2")
+    scraper("4")
+#    text_formater("4")
+#    to_json("4")
