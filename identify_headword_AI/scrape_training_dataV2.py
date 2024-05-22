@@ -222,28 +222,9 @@ def create_csv_from_text(input_file, output_csv):
             if line.strip():  # Skip empty lines
                 writer.writerow([line.strip(), 0])
 
-def copy_over_anotation(input_csv, output_csv):
-    # Load the first CSV file with annotated data
-    annotated_df = pd.read_csv(input_csv)
-
-    # Load the second CSV file with numbers to be replaced
-    to_be_updated_df = pd.read_csv(output_csv)
-
-    # Ensure both DataFrames have the same structure and column names
-    annotated_df.columns = ['line', 'number']
-    to_be_updated_df.columns = ['line', 'number']
-
-    # Replace the second column in the second DataFrame with the second column from the first DataFrame
-    to_be_updated_df['number'] = annotated_df['number'].astype(int)
-
-    print(annotated_df['number'].astype(int))
-
-    # Save the updated DataFrame to a new CSV file
-    to_be_updated_df.to_csv(output_csv, index=False)
 
 # Example usage
 #scraper("2", 500)
 #create_csv_from_text("training_data.txt", "uncleaned_paragraphs_with_annotations.csv")
-copy_over_anotation("paragraphs_with_annotations.csv", "uncleaned_paragraphs_with_annotations.csv")
 
 
