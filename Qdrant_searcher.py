@@ -5,7 +5,7 @@ import numpy as np
 
 class QdrantSearcher:
     def __init__(self, settings):
-        self.collection_name = settings["qdrant"]["collection_name"]
+        self.collection_name = settings["qdrant"]["collection"]
         self.tok = AutoTokenizer.from_pretrained(settings["encoder"]["Tokenizer"], use_fast=False)
         self.model = AutoModel.from_pretrained(settings["encoder"]["Model"])
         self.qdrant_client = QdrantClient("http://localhost:6333")
@@ -25,12 +25,10 @@ class QdrantSearcher:
         search_result = self.qdrant_client.search(
         collection_name=self.collection_name,
         query_vector=vector,    
-        top=1,
-        distance = 'cosine'  # Get the top 5 closest results
+        limit=1,
         )
         # Use `vector` to search for the closest vectors in the collection
         
-        print("Search result:", search_result)
         return search_result
         # Extract the payloads from the search results
         payloads = [hit.payload for hit in search_result['hits']]  # Ensure correct path to hits and payloads

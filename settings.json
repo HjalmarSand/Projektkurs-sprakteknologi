@@ -2,29 +2,38 @@
     {
         "qdrant": {
             "collection": "collection_volume2",
-            "input_data": "data/entries_JSON_volume2.json",
+            "input_data": "data/locations_vol2.json",
             "searcher_threshold": 0.5 
         },
 
-
-    
         "encoder": {
             "Tokenizer": "KB/bert-base-swedish-cased-ner",
             "Model": "KB/bert-base-swedish-cased-ner"   
         },
     
-
-    
         "visualization": {
-            "data": "data/volume2.json",
-            "image": "data/Visualization.png" 
+            "data": "data/wikidata_locations_vol2.json",
+            "image": "Visualization.png" 
         },
     
         "volume_matcher": {
-            "matcher_threshold": 0.5,
+            "matcher_threshold": 0.9,
             "volume_in_qdrant": "collection_volume2",
-            "volume_in_json": "data/entries_JSON_volume4.json",
-            "output_path": "matches_volume2_and_4.csv"
+            "volume_in_json": "data/locations_vol4.json",
+            "output_path": "csv/matches_volume2_and_4.csv"
+        },
+
+        "classifier" : {
+                "csv_file_path": "csv/annotated_data_vol2_classifier.csv",
+                "volume": "data/entries_JSON_volume2.json",
+                "output_path_locations": "data/locations_vol2.json",
+                "output_path_non_locations": "data/non_locations_vol2.json"
+
+        },
+        "wikidata" : {
+            "input_path": "data/locations_vol2.json",
+            "output_path": "data/wikidata_locations_vol2.json",
+            "similarity_threshold": 0.8
         }
     }
 ]
