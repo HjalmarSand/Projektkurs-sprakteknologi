@@ -1,7 +1,8 @@
 import torch
 import pandas as pd
 import json
-from qdrant_client import QdrantClient
+import uuid
+from qdrant_client import QdrantClient, models
 from qdrant_client.http.models import VectorParams, Distance
 from transformers import AutoModel, AutoTokenizer
 
@@ -13,18 +14,15 @@ class QdrantUploader:
         self.model.eval()  # Set the model to evaluation mode
         self.client = QdrantClient("http://localhost:6333")
 
-    def encode_texts(self, text_list, batch_size=32):
-        # Process texts in batches to reduce memory usage
-        all_embeddings = []
-        for i in range(0, len(text_list), batch_size):
-            batch_texts = text_list[i:i + batch_size]
-            encoded_inputs = self.tokenizer(batch_texts, padding=True, truncation=True, return_tensors="pt", max_length=512)
-            with torch.no_grad():
-                outputs = self.model(**encoded_inputs)
-            embeddings = outputs.last_hidden_state.mean(dim=1).cpu().numpy()
-            all_embeddings.extend(embeddings)
-            print(f"Encoded {i + len(batch_texts)} out of {len(text_list)}")
-        return all_embeddings
+    def encode_texts(self, text_list):
+        encoded_inputs = self.tokenizer(text_list, padding=True, truncation=True, return_tensors="pt", max_length=512)
+        with torch.no_grad():
+            outputs = self.model(**encoded_inputs)
+        embeddings = outputs.last_hidden_state.mean(dim=1).cpu().numpy()
+        return embeddings
+    
+    def generate_uuid(self, entry_id):
+        return str(uuid.uuid5(uuid.NAMESPACE_DNS, entry_id))
 
     def upload_collection(self):
         JSON = self.settings["qdrant"]["input_data"] 
@@ -33,32 +31,57 @@ class QdrantUploader:
         dictionary = pd.read_json(JSON, dtype={"entry_id": str})
 
         if 'text' not in dictionary.columns:
-            raise ValueError("The 'text' column does not exist in the DataFrame")
+            raise ValueError("The 'text' column does not exist in the JSON file. Please check the file and try again.")
 
         texts = dictionary['text'].tolist()
-        batch_size = 32  # Adjust based on your system's capabilities
+        batch_size = 128 # Adjust based on your system's capabilities
         # TODO: vectors cant hold all the encodings in size, need to create batches for vectors as well
-        vectors = self.encode_texts(texts, batch_size=batch_size)
-
-        collection_name = self.settings["qdrant"]["collection_name"]
+        collection_name = self.settings["qdrant"]["collection"]
         vector_params = VectorParams(size=768, distance=Distance.COSINE)
 
-        self.client.recreate_collection(
+        self.client.recreate_collection(  
             collection_name=collection_name,
-            vectors_config=vector_params
+            vectors_config=vector_params,
+            optimizers_config=models.OptimizersConfigDiff( #Set indexing threshhold to 0 for faster and more efficient initial indexing
+            indexing_threshold=0,
+            )
         )
 
         # Upload vectors in batches
-        for i in range(0, len(vectors), batch_size):
-            batch_vectors = vectors[i:i + batch_size]
+        for i in range(0, len(texts), batch_size):
+            print(f"Uploading {i + batch_size} out of " + str(len(texts)))
+            vectors = self.encode_texts(texts[i:i + batch_size])
             batch_payload = dictionary.iloc[i:i + batch_size].to_dict(orient='records')
-            self.client.upload_collection(
+            points = [
+                models.PointStruct(
+                    id=self.generate_uuid(entry['entry_id']),
+                    vector=vector,
+                    payload={
+                        'entry_id': entry['entry_id'], 
+                        'entry': entry['entry'],
+                        'text': entry['text'],
+                        'qid': entry['qid'],
+                        'type': entry['type'],
+                        'volume': entry['volume'],
+                        'synonyms': entry['synonyms']
+                    }
+                )
+                for entry, vector in zip(batch_payload, vectors)
+            ]
+
+            self.client.upsert(
                 collection_name=collection_name,
-                vectors=batch_vectors,
-                payload=batch_payload,
-                batch_size=batch_size
+                wait=True,
+                points=points
             )
-            print(f"Uploaded {i + len(batch_vectors)} out of {len(vectors)}")
+                    
+                # Re-enable indexing after data upload
+        self.client.update_collection(
+            collection_name=collection_name,
+            optimizers_config=models.OptimizersConfigDiff(
+                indexing_threshold=115161,  # or any other desired value
+            ),
+        )
 
         return "Upload complete"
     
