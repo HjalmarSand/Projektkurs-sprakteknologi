@@ -3,10 +3,16 @@
         "device": {
             "name": "cuda"
         },
+        "classifier" : {
+                "csv_file_path": "csv/annotated_data_vol2_classifier.csv",
+                "volume": "data/entries_JSON_volume2.json",
+                "output_path_locations": "data/locations_vol2.json",
+                "output_path_non_locations": "data/non_locations_vol2.json"
 
+        },
         "qdrant": {
             "collection": "collection_volume2",
-            "input_data": "data/locations_vol4.json",
+            "input_data": "data/locations_vol2.json",
             "searcher_threshold": 0.5 
         },
 
@@ -26,18 +32,10 @@
             "output_path": "csv/matches_name_volume2_and_4.csv"
 
         },
-
-        "classifier" : {
-                "csv_file_path": "csv/annotated_data_vol2_classifier.csv",
-                "volume": "data/entries_JSON_volume2.json",
-                "output_path_locations": "data/locations_vol2.json",
-                "output_path_non_locations": "data/non_locations_vol2.json"
-
-        },
         "wikidata" : {
             "input_path": "data/locations_vol2.json",
             "output_path": "data/wikidata_locations_vol2.json",
-            "similarity_threshold": 0.8
+            "similarity_threshold": 0.6
         }
     }
 ]

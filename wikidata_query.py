@@ -110,6 +110,9 @@ class WikidataSearch:
             print(f"{i + 1} out of {length}")
             entry = entries[i]
             best_similarity = similarity_threshold #If we dont find any scores above this, we will not save any result
+
+            #poll_similarity_variable = 0
+
             best_result = None
             entry_text = self.encode_text(entry['entry'] + entry['text'])
             descriptions = self.get_description_and_locations(entry['entry'])
@@ -117,6 +120,12 @@ class WikidataSearch:
             for qid, label, description, latitude, longitude in descriptions:
                 label_encoded = self.encode_text(label + description)
                 similarity = cosine_similarity([entry_text], [label_encoded])[0][0]
+
+                # TODO: Maybe poll similarity somhow here to see what threshold seems reasonable
+                #if similarity > poll_similarity_variable:
+                #    poll_similarity_variable = similarity
+                #    with open('poll_similarity_variable.txt', 'a') as f:
+                #        f.write(""str(poll_similarity_variable))
 
                 if similarity > best_similarity: #If we find the same name, it will overwrite the previous result if similiarity is higher
                     if label == entry['entry']:
