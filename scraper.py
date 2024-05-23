@@ -1,10 +1,13 @@
+import csv
 import requests
 import re
 import json
 import unicodedata
 from bs4 import BeautifulSoup
+from transformers import AutoTokenizer
 
 from requests.adapters import HTTPAdapter
+import tensorflow as tf
 from urllib3.util.retry import Retry
 
 # Own classes
@@ -85,7 +88,39 @@ def get_entries_from_index_on_page(page_text):
     # Reconstruct the string without diacritics
 #    return ''.join([c for c in normalized_string if not unicodedata.combining(c)])
 
-def scrapeVolumePage(page_text, all_text, artcl_num, sub_volume_num):
+def tokenize_texts(texts, tokenizer, max_length=50):
+    return tokenizer(texts, padding=True, truncation=True, max_length=max_length, return_tensors='tf')
+
+def predict_headword_length(model, sentences, tokenizer, max_length=50):
+    tokenized_input = tokenize_texts(sentences, tokenizer, max_length)['input_ids']
+    predictions = model.predict(tokenized_input)
+    return predictions
+
+def get_head_word_from_model_prediction(sentence, length):
+    # Ensure the length is within the bounds of the sentence
+    length = int(length)
+    if length > len(sentence):
+        length = len(sentence)
+
+    # Find the initial substring up to the given length
+    head_word = sentence[:length]
+
+    # Check if we are in the middle of a word or a HTML tag
+    if length < len(sentence):
+        # Continue appending characters until the end of the current word or HTML tag
+        while length < len(sentence) and ((sentence[length].isalnum() or sentence[length] == '’' or sentence[length] == '.')):
+            head_word += sentence[length]
+            length += 1
+
+    return head_word
+
+def is_alphabetical(char, allowed_chars=set("ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖabcdefghijklmnopqrstuvwxyzåäö")):
+    return char in allowed_chars
+
+def is_acceptable_line_start(char, not_allowed_chars=set("<[]()?=/!@#$%^&*{}|\\~`_-+;:,.»0123456789\"—”")):
+    return not char in not_allowed_chars
+
+def scrapeVolumePage(page_text, all_text, artcl_num, sub_volume_num, model, tokenizer, last_scraped_entry_first_letter, scrape_training_data):
     entries_on_page_from_index = get_entries_from_index_on_page(page_text)
 
     regex_pattern = r'^<br><b>(.*?)</b>'
@@ -94,33 +129,110 @@ def scrapeVolumePage(page_text, all_text, artcl_num, sub_volume_num):
         page_text = "<br>" + page_text[start:end]
     else:
         # If we cant find entries on the page we just want to continue to next
-        return all_text
+        return (all_text, last_scraped_entry_first_letter)
 
     entry_on_page = 0
     look_for_index = 0
     for line in page_text.splitlines():
+        soup = BeautifulSoup(line, 'html.parser')
+    
+        # Remove all bold tags but keep their content
+        for b in soup.find_all('b'):
+            b.unwrap()
 
-        line = clean_text(line)
+        line_without_bold = str(soup).replace('<br/>', '<br>')
+
+        # TODO: Append lines instead of continue
+        # Skip lines that are too short or do not contain any uppercase letters, they do not contain entries
+        if len(line_without_bold) < 5:
+            all_text += line + '\n'
+            continue
+
+        first_char_on_line = line_without_bold[4]
+        if first_char_on_line.islower() or not is_acceptable_line_start(first_char_on_line):
+            all_text += line + '\n'
+            continue
+        elif not is_alphabetical(first_char_on_line):
+            print(first_char_on_line)
+
+        # TODO: In case model does not perform well on only confimed entry data, train it on these cases and anotate the length of entries as 0. We know that if starting on upper case and not near current alphabetical letter it could be percieved as an entry but we know they are not
+        if is_alphabetical(first_char_on_line) and is_alphabetical(last_scraped_entry_first_letter):
+            if scrape_training_data:
+                if int(artcl_num) % 50 == 0:
+                    with open("training_dataV2.csv", 'a', newline='', encoding='utf-8') as csvfile:
+                        writer = csv.writer(csvfile)
+                        writer.writerow([line_without_bold, 0])
+            else:
+                if first_char_on_line == 'Å':
+                    if not last_scraped_entry_first_letter in ['Z', 'Å']:
+                        all_text += line + '\n'
+                        continue
+                elif first_char_on_line == 'Ä':
+                    if not last_scraped_entry_first_letter in ['Å', 'Ä']:
+                        all_text += line + '\n'
+                        continue
+                elif first_char_on_line == 'Ö':
+                    if not last_scraped_entry_first_letter in ['Å', 'Ö']:
+                        all_text += line + '\n'
+                        continue
+                else:
+                    if not abs(ord(first_char_on_line) - ord(last_scraped_entry_first_letter)) <= 1:
+                        all_text += line + '\n'
+                        continue
+
+        line = clean_text(line) # TODO: Move up and use on append instead of continue
         # Check if the line contains a bold entry word and if so we have found an entry
         bold_matches_in_line = list(re.finditer(regex_pattern, line))
         if bold_matches_in_line:
             for match in bold_matches_in_line:
                 matched_text = match.group(1)
+
+                if scrape_training_data:
+                    if int(artcl_num) % 50 == 0:
+                        with open("training_dataV2.csv", 'a', newline='', encoding='utf-8') as csvfile:
+                            writer = csv.writer(csvfile)
+                            writer.writerow([line_without_bold, 4 + len(matched_text)])
+
+                last_scraped_entry_first_letter = matched_text.strip()[0]
                 modified_line = re.sub(regex_pattern, f"entry: {matched_text} {sub_volume_num}_{artcl_num}_{entry_on_page}", line)
                 entry_on_page += 1
                 look_for_index += 1
                 all_text += modified_line + '\n'
             continue
-        #else:
-        #    all_text += line + '\n'
+        #elif scrape_training_data:
+        #    if int(artcl_num) % 50 == 0:
+        #        with open("training_data.csv", 'a', newline='', encoding='utf-8') as csvfile:
+        #            writer = csv.writer(csvfile)
+        #            writer.writerow([line_without_bold, 0])
         
-        # If there is no bold match but we dont have any index to rely on, or we have passed the length of the index we just continue to next line
-        if entries_on_page_from_index == None:
-            all_text += line + '\n'
+        #in the case that we found a match above we need to do continue outside of the for match loop
+        if scrape_training_data:
             continue
-        # we need to break these two evaluations appart so that we avoid len of None issue
+
+
+            
+        AI_predicted_headword = ""
+        predicted_headword_length = predict_headword_length(model, [line_without_bold], tokenizer, 50)[0][0]
+
+        # TODO: If length is > 5 we assume it is an entry, maybe change this threshold. We take the entry as up to the length, to the end of the word if the length cuts right into the word
+        if predicted_headword_length > 4:
+            AI_predicted_headword = get_head_word_from_model_prediction(line_without_bold, predicted_headword_length)
+            AI_predicted_headword = clean_text(AI_predicted_headword)
+        
+        # In the case that we still have sentences but have matched all the words in the existing index, and we know that the AI has predicted a head word, otherwise it would continue in the line above 
+        if not entries_on_page_from_index:
+            if not AI_predicted_headword == "":
+                modified_line = re.sub(re.escape(AI_predicted_headword), f"entry: {AI_predicted_headword} {artcl_num}_{entry_on_page}", line_without_bold)
+                all_text += modified_line + '\n'
+                entry_on_page += 1
+                #look_for_index += 1
+            continue    
         elif look_for_index >= len(entries_on_page_from_index):
-            all_text += line + '\n'
+            if not AI_predicted_headword == "":
+                modified_line = re.sub(re.escape(AI_predicted_headword), f"entry: {AI_predicted_headword} {artcl_num}_{entry_on_page}", line_without_bold)
+                all_text += modified_line + '\n'
+                entry_on_page += 1
+                #look_for_index += 1
             continue
 
         found_entry = False
@@ -140,6 +252,7 @@ def scrapeVolumePage(page_text, all_text, artcl_num, sub_volume_num):
 
         if closest_word:
             look_for_string_escaped = re.escape(look_for_string)
+            last_scraped_entry_first_letter = closest_word[4]
 
             # Use the escaped string in your regex substitution
             modified_line = re.sub(look_for_string_escaped, f"entry: {look_for_string[4:]} {artcl_num}_{entry_on_page}", line)
@@ -155,76 +268,27 @@ def scrapeVolumePage(page_text, all_text, artcl_num, sub_volume_num):
                 break
 
         if not found_entry:
-            all_text += line + '\n'
+            if not AI_predicted_headword == "":
+                modified_line = re.sub(re.escape(AI_predicted_headword), f"entry: {AI_predicted_headword} {artcl_num}_{entry_on_page}", line_without_bold)
+                all_text += modified_line + '\n'
+                entry_on_page += 1
+                #look_for_index += 1
+            else:
+                all_text += line + '\n'
         
-    return all_text
-
-
-"Deprecated, volume 4 also has some bold text later in the dictionary so we can just use the utility of volume 2 scraper"
-"""def scrapeVolume4Page(page_text, all_text, artcl_num, sub_volume_num):
-    entries_on_page = get_entries_from_index_on_page(page_text)
-    if entries_on_page == None:
-        return all_text
-
-    entry_on_page = 0
-    look_for_index = 0
-    start, end = page_text.find("<!-- mode=normal -->") + len("<!-- mode=normal -->"), page_text.find("<!-- NEWIMAGE2 -->")
-
-    if start != -1 and end != -1:
-        page_text = "<br>" + page_text[start:end]
-    else:
-        # If we cant find entries on the page we just want to continue to next
-        return all_text
-    
-    for line in page_text.splitlines():
-        
-        #if not clean_text(line) == line:
-        #    print("Cleaned line: " + clean_text(line))
-            #only for break point
-        #    t = 0
-
-        line = clean_text(line)
-
-        found_entry = False
-        line_parts = line.split(" ")
-        for i in range(5):
-        # We prepare for edit distance comparison between the text on the line and the index words
-            #num_spaces_in_entry_word = entries_on_page[look_for_index + min(i, len(entries_on_page) - 1 - look_for_index)].count(" ")
-            line_parts = line.split(" ")
-            look_for_string = " ".join(line_parts[:min(i, len(line_parts) - 1) + 1])
-            
-            # We look 2 index words ahead from the currently searched index word
-            closest_word, best_match_index = find_closest_word(look_for_string, ["<br>" + entries_on_page[look_for_index], "<br>" + entries_on_page[look_for_index + min(1, len(entries_on_page) - 1 - look_for_index)], "<br>" + entries_on_page[look_for_index + min(2, len(entries_on_page) - 1 - look_for_index)]])
-
-            if closest_word:
-                break
-       
-        if closest_word:
-            # Escape special characters in the regex pattern
-            look_for_string_escaped = re.escape(look_for_string)
-
-            # Use the escaped string in your regex substitution
-            modified_line = re.sub(look_for_string_escaped, f"entry: {look_for_string[4:]} {sub_volume_num}_{artcl_num}_{entry_on_page}", line)
-
-            all_text += modified_line + '\n'
-            entry_on_page += 1
-
-            found_entry = True
-                
-            look_for_index += (best_match_index + 1)
-
-            if look_for_index >= len(entries_on_page):
-                break
-
-        if not found_entry:
-            all_text += line + '\n'
-        
-    return all_text"""
+    return (all_text, last_scraped_entry_first_letter)
 
 def scraper(volume):
+    scrape_training_data = True
     with open("training_data.txt", 'w', encoding='utf-8') as f:
             f.write("")
     print("Starting scrape for volume " + volume + "...")
+
+    model = tf.keras.models.load_model('identify_headword_AI/best_uncleaned_text_headword_length_model.keras')
+    tokenizer = AutoTokenizer.from_pretrained("KB/bert-base-swedish-cased")
+
+    last_scraped_entry_first_letter = 'A'
+
     volume_unicode_letter = 'a'
     sub_volume_num = 1
     if volume == "2":
@@ -305,7 +369,7 @@ def scraper(volume):
 
         # Process each line
         #if volume == "2":
-        all_text = scrapeVolumePage(text, all_text, artcl_num, sub_volume_num)
+        all_text, last_scraped_entry_first_letter = scrapeVolumePage(text, all_text, artcl_num, sub_volume_num, model, tokenizer, last_scraped_entry_first_letter, scrape_training_data)
         #else:
         #    all_text = scrapeVolume4Page(text, all_text, artcl_num, sub_volume_num)
             
@@ -384,7 +448,7 @@ def text_formater(volume):
         for line in file.readlines():
             if line.strip():  # If the line is not empty (ignoring whitespace)
                 # Add the non-empty line to the list, ensuring it ends with a space for proper joining
-                if newline_count > 1 and line.startswith("entry:"):
+                if line.startswith("entry:"):
                     processed_lines.append('\n' + line)
                 else:
                     processed_lines.append(line)
@@ -458,6 +522,6 @@ if __name__ == "__main__":
 #    scraper("2")
 #    text_formater("2")
 #    to_json("2")
-    scraper("4")
+    scraper("2")
 #    text_formater("4")
 #    to_json("4")
