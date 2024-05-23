@@ -16,7 +16,7 @@
         },
     
         "visualization": {
-            "data": "data/wikidata_locations_vol2.json",
+            "data": "data/wikidata_locations_vol4.json",
             "image": "Visualization.png" 
         },
     
