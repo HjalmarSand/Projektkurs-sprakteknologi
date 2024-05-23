@@ -1,8 +1,12 @@
 [
     {
+        "device": {
+            "name": "cuda"
+        },
+
         "qdrant": {
             "collection": "collection_volume2",
-            "input_data": "data/locations_vol2.json",
+            "input_data": "data/locations_vol4.json",
             "searcher_threshold": 0.5 
         },
 
@@ -18,9 +22,9 @@
     
         "volume_matcher": {
             "matcher_threshold": 0.9,
-            "volume_in_qdrant": "collection_volume2",
             "volume_in_json": "data/locations_vol4.json",
-            "output_path": "csv/matches_volume2_and_4.csv"
+            "output_path": "csv/matches_name_volume2_and_4.csv"
+
         },
 
         "classifier" : {

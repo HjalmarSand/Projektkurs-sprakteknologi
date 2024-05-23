@@ -5,7 +5,6 @@ from Qdrant_searcher import QdrantSearcher
 
 class EntryMatcher:
     def __init__(self, settings):
-        self.collection_name = settings["volume_matcher"]['volume_in_qdrant']
         self.qdrant_searcher = QdrantSearcher(settings)
         self.score_threshold = settings["volume_matcher"]["matcher_threshold"]
         self.volume_json = settings["volume_matcher"]["volume_in_json"]
@@ -15,29 +14,44 @@ class EntryMatcher:
         result = self.qdrant_searcher.search(entry_text)
         return result
 
+    def save_results(self, results, path, eval=False):
+        """Saves the search results into a CSV file if they meet the score threshold."""
+        with open(path, 'w', newline='', encoding='utf-8') as file:
+            writer = csv.writer(file)
+
+            if eval:
+                writer.writerow(['Volume 4', 'Volume 2'])
+                for result in results:
+                    writer.writerow([result[0]])  # Write result[0] on a new row
+                    writer.writerow([result[1]])  # Write result[1] on the next row
+                    writer.writerow([])  # Optionally, add an empty row for separation
+            else:
+                writer.writerow(['Volume 4', 'Volume 2', 'Score'])
+                for result in results:
+                    writer.writerow(result)
+
     def search_json_file(self):
         """Reads a JSON file and searches for each entry, filters by score threshold."""
         with open(self.volume_json, 'r', encoding='utf-8') as file:
             entries = json.load(file)
         results = []
+        eval_results = []
         i = 0
         for entry in entries:  # Process each entry in the list
             i = i + 1
+            if i == 100: # For testing purposes, remove this line in production
+                break
             print(f"{i} out of {len(entries)}")
             search_results = self.search_entry(entry['text'])
             score = search_results[0].score
             if self.score_threshold < score:
-                results.append((entry["entry_id"],search_results[0].payload["entry_id"], score )) #TODO: Implement filtering based on score_threshold
-            # Filter results based on the score attribute of each ScoredPoint object
-        return results
+                results.append((entry["entry_id"],search_results[0].payload["entry_id"], score ))
+            if self.score_threshold < score < self.score_threshold + 1:
+                eval_results.append((entry["text"],search_results[0].payload["text"], score )) 
 
-    def save_results(self, results):
-        """Saves the search results into a CSV file if they meet the score threshold."""
-        with open(self.output_csv, 'w', newline='', encoding='utf-8') as file:
-            writer = csv.writer(file)
-            writer.writerow(['Volume 4', 'Volume 2', 'Score'])
-            for result in results:
-                writer.writerow(result)
+        self.save_results(results, self.output_csv)    
+        self.save_results(eval_results, "csv/match_evaluation_volume2_and_4.csv", eval=True)       
+        return results
 
     def create_histogram(self, scores, num_matches):
         """Creates and saves a histogram of the score distribution."""
@@ -60,8 +74,6 @@ class EntryMatcher:
         avg_score = total_score / num_matches
 
         scores = [result[2] for result in results]
-        min_score = min(scores)
-        max_score = max(scores)
 
         print(f"Number of matches: {num_matches}")
         print(f"Average score: {avg_score:.2f}")
@@ -72,7 +84,6 @@ class EntryMatcher:
     
     def run(self):
         results = self.search_json_file()
-        self.save_results(results)
         return results
 
 
@@ -82,4 +93,3 @@ if __name__ == "__main__":
         config = json.load(f)[0]
     matcher = EntryMatcher(config)
     results = matcher.run()
-    matcher.evaluate(results)

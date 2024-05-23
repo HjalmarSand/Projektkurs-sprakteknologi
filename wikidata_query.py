@@ -4,6 +4,7 @@ import torch
 from sklearn.metrics.pairwise import cosine_similarity
 from transformers import AutoModel, AutoTokenizer  # Assuming use of transformers
 from translate import Translator
+import os
 
 class WikidataSearch:
     def __init__(self, settings, language='sv', max_candidates=5, model_name='bert-base-multilingual-cased'):
@@ -13,7 +14,11 @@ class WikidataSearch:
         self.max_candidates = max_candidates     
         self.tok = AutoTokenizer.from_pretrained('KB/bert-base-swedish-cased-ner', use_fast=False)
         self.model = AutoModel.from_pretrained('KB/bert-base-swedish-cased-ner')
+        self.model.eval()
         self.translator = Translator(to_lang="sv")  
+        self.batch_size = 512  # Number of results to process before saving
+        self.output_path = self.settings["wikidata"]["output_path"]
+        self.checkpoint_path = self.output_path + ".checkpoint"
 
     def translate_text(self, text):
         return self.translator.translate(text)
@@ -30,7 +35,7 @@ class WikidataSearch:
         response = requests.get(self.base_url, params=params)
         return response.json()
 
-    def get_entity_details(self, entity_ids, lang = "sv"):
+    def get_entity_details(self, entity_ids, lang="sv"):
         params = {
             'action': 'wbgetentities',
             'format': 'json',
@@ -40,6 +45,7 @@ class WikidataSearch:
         }
         response = requests.get(self.base_url, params=params)
         return response.json()
+    
     def get_description_and_locations(self, search_entry):
         entities = self.search_wikidata(search_entry)
         if 'search' in entities and entities['search']:
@@ -80,16 +86,29 @@ class WikidataSearch:
         embeddings = outputs.last_hidden_state.mean(dim=1)
         return embeddings.squeeze().numpy()  # Assuming numpy array for compatibility with sklearn
     
+    def load_checkpoint(self):
+        if os.path.exists(self.checkpoint_path):
+            with open(self.checkpoint_path, 'r', encoding='utf-8') as file:
+                return json.load(file)
+        return {"last_processed_index": 0, "results": []}
+    
+    def save_checkpoint(self, checkpoint):
+        with open(self.checkpoint_path, 'w', encoding='utf-8') as file:
+            json.dump(checkpoint, file, ensure_ascii=False, indent=4)
+    
     def search_wikidata_by_json(self):
         similarity_threshold = self.settings["wikidata"]["similarity_threshold"]
         with open(self.settings["wikidata"]["input_path"], 'r', encoding='utf-8') as file:
             entries = json.load(file)
         length = len(entries)
-        results = []
-        i = 0
-        for entry in entries:
-            i = i + 1
-            print(str(i) + " out of " + str(length))
+        
+        checkpoint = self.load_checkpoint()
+        last_processed_index = checkpoint["last_processed_index"]
+        results = checkpoint["results"]
+
+        for i in range(last_processed_index, length):
+            print(f"{i + 1} out of {length}")
+            entry = entries[i]
             best_similarity = similarity_threshold #If we dont find any scores above this, we will not save any result
             best_result = None
             entry_text = self.encode_text(entry['entry'] + entry['text'])
@@ -110,11 +129,18 @@ class WikidataSearch:
             if best_result:
                 result = (best_result[0], entry['text'], best_result[1], best_result[2], entry['entry_id'])
                 results.append(result)
+            
+            # Save checkpoint every batch_size entries
+            if (i + 1) % self.batch_size == 0:
+                self.save_checkpoint({"last_processed_index": i + 1, "results": results})
+                print(f"Checkpoint saved at index {i + 1}")
+
+        # Save final results
+        self.save_checkpoint({"last_processed_index": length, "results": results})
         return results
     
     def save_results_to_json(self):
-        OUTPUT_PATH = self.settings["wikidata"]["output_path"]
-        results = wikidata.search_wikidata_by_json()
+        results = self.search_wikidata_by_json()
         transformed_data = []
         for entry in results:
             transformed_entry = {
@@ -128,8 +154,12 @@ class WikidataSearch:
             transformed_data.append(transformed_entry)
 
         # Save to a JSON file
-        with open(OUTPUT_PATH, 'w', encoding='utf-8') as file:
+        with open(self.output_path, 'w', encoding='utf-8') as file:
             json.dump(transformed_data, file, ensure_ascii=False, indent=4)
+        print(f"Results saved to {self.output_path}")
+        # Remove checkpoint after final save
+        if os.path.exists(self.checkpoint_path):
+            os.remove(self.checkpoint_path)
  
 
 # Example usage

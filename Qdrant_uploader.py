@@ -9,17 +9,18 @@ from transformers import AutoModel, AutoTokenizer
 class QdrantUploader:
     def __init__(self, settings):
         self.settings = settings
+        self.device = settings["device"]["name"]
         self.tokenizer = AutoTokenizer.from_pretrained(settings["encoder"]["Tokenizer"], use_fast=False)
-        self.model = AutoModel.from_pretrained(settings["encoder"]["Model"])
+        self.model = AutoModel.from_pretrained(settings["encoder"]["Model"]).to(self.device)
         self.model.eval()  # Set the model to evaluation mode
         self.client = QdrantClient("http://localhost:6333")
 
-    def encode_texts(self, text_list):
-        encoded_inputs = self.tokenizer(text_list, padding=True, truncation=True, return_tensors="pt", max_length=512)
+    def encode_text(self, text):
+        encoded_inputs = self.tokenizer(text, padding=True, truncation=True, return_tensors="pt", max_length=512).to(self.device)
         with torch.no_grad():
             outputs = self.model(**encoded_inputs)
-        embeddings = outputs.last_hidden_state.mean(dim=1).cpu().numpy()
-        return embeddings
+        embedding = outputs.last_hidden_state.mean(dim=1).cpu().numpy()
+        return embedding.squeeze().tolist()  # Ensure it's a list for Qdrant compatibility
     
     def generate_uuid(self, entry_id):
         return str(uuid.uuid5(uuid.NAMESPACE_DNS, entry_id))
@@ -30,59 +31,41 @@ class QdrantUploader:
         # Read JSON file directly into DataFrame
         dictionary = pd.read_json(JSON, dtype={"entry_id": str})
 
-        if 'text' not in dictionary.columns:
-            raise ValueError("The 'text' column does not exist in the JSON file. Please check the file and try again.")
-
         texts = dictionary['text'].tolist()
-        batch_size = 128 # Adjust based on your system's capabilities
-        # TODO: vectors cant hold all the encodings in size, need to create batches for vectors as well
         collection_name = self.settings["qdrant"]["collection"]
         vector_params = VectorParams(size=768, distance=Distance.COSINE)
 
         self.client.recreate_collection(  
             collection_name=collection_name,
-            vectors_config=vector_params,
-            optimizers_config=models.OptimizersConfigDiff( #Set indexing threshhold to 0 for faster and more efficient initial indexing
-            indexing_threshold=0,
-            )
+            vectors_config=vector_params
         )
 
-        # Upload vectors in batches
-        for i in range(0, len(texts), batch_size):
-            print(f"Uploading {i + batch_size} out of " + str(len(texts)))
-            vectors = self.encode_texts(texts[i:i + batch_size])
-            batch_payload = dictionary.iloc[i:i + batch_size].to_dict(orient='records')
-            points = [
-                models.PointStruct(
-                    id=self.generate_uuid(entry['entry_id']),
-                    vector=vector,
-                    payload={
-                        'entry_id': entry['entry_id'], 
-                        'entry': entry['entry'],
-                        'text': entry['text'],
-                        'qid': entry['qid'],
-                        'type': entry['type'],
-                        'volume': entry['volume'],
-                        'synonyms': entry['synonyms']
-                    }
-                )
-                for entry, vector in zip(batch_payload, vectors)
-            ]
-
+        # Upload each vector individually
+        for i in range(len(texts)):
+            print(f"Uploading {i + 1} out of {len(texts)}")
+            text = texts[i]
+            vector = self.encode_text(text)
+            entry = dictionary.iloc[i].to_dict()
+            point = models.PointStruct(
+                id=self.generate_uuid(entry['entry_id']),
+                vector=vector,
+                payload={
+                    'entry_id': entry['entry_id'], 
+                    'entry': entry['entry'],
+                    'text': entry['text'],
+                    'qid': entry['qid'],
+                    'type': entry['type'],
+                    'volume': entry['volume'],
+                    'synonyms': entry['synonyms']
+                }
+            )
+       
             self.client.upsert(
                 collection_name=collection_name,
                 wait=True,
-                points=points
+                points=[point]
             )
                     
-                # Re-enable indexing after data upload
-        self.client.update_collection(
-            collection_name=collection_name,
-            optimizers_config=models.OptimizersConfigDiff(
-                indexing_threshold=115161,  # or any other desired value
-            ),
-        )
-
         return "Upload complete"
     
     def delete_collection(self):
@@ -107,4 +90,5 @@ if __name__ == "__main__":
         config = json.load(f)[0]
     uploader = QdrantUploader(config)
     upload_status = uploader.upload_collection()
+    print(upload_status)
     #uploader.delete_collection()

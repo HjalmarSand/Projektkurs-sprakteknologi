@@ -152,33 +152,36 @@ def scrapeVolumePage(page_text, all_text, artcl_num, sub_volume_num, model, toke
         if first_char_on_line.islower() or not is_acceptable_line_start(first_char_on_line):
             all_text += line + '\n'
             continue
-        elif not is_alphabetical(first_char_on_line):
-            print(first_char_on_line)
+        #elif not is_alphabetical(first_char_on_line):
+        #    print(first_char_on_line)
 
         # TODO: In case model does not perform well on only confimed entry data, train it on these cases and anotate the length of entries as 0. We know that if starting on upper case and not near current alphabetical letter it could be percieved as an entry but we know they are not
         if is_alphabetical(first_char_on_line) and is_alphabetical(last_scraped_entry_first_letter):
-            if scrape_training_data:
-                if int(artcl_num) % 50 == 0:
-                    with open("training_dataV2.csv", 'a', newline='', encoding='utf-8') as csvfile:
-                        writer = csv.writer(csvfile)
-                        writer.writerow([line_without_bold, 0])
+            bad_line = False            
+            if first_char_on_line == 'Å':
+                if not last_scraped_entry_first_letter in ['Z', 'Å']:
+                    all_text += line + '\n'
+                    bad_line = True
+            elif first_char_on_line == 'Ä':
+                if not last_scraped_entry_first_letter in ['Å', 'Ä']:
+                    all_text += line + '\n'
+                    bad_line = True
+            elif first_char_on_line == 'Ö':
+                if not last_scraped_entry_first_letter in ['Å', 'Ö']:
+                    all_text += line + '\n'
+                    bad_line = True
             else:
-                if first_char_on_line == 'Å':
-                    if not last_scraped_entry_first_letter in ['Z', 'Å']:
-                        all_text += line + '\n'
-                        continue
-                elif first_char_on_line == 'Ä':
-                    if not last_scraped_entry_first_letter in ['Å', 'Ä']:
-                        all_text += line + '\n'
-                        continue
-                elif first_char_on_line == 'Ö':
-                    if not last_scraped_entry_first_letter in ['Å', 'Ö']:
-                        all_text += line + '\n'
-                        continue
-                else:
-                    if not abs(ord(first_char_on_line) - ord(last_scraped_entry_first_letter)) <= 1:
-                        all_text += line + '\n'
-                        continue
+                if not abs(ord(first_char_on_line) - ord(last_scraped_entry_first_letter)) <= 1:
+                    all_text += line + '\n'
+                    bad_line = True
+            
+            if bad_line:
+                #if scrape_training_data:
+                #    if int(artcl_num) % 50 == 0:
+                #        with open("training_dataV41.csv", 'a', newline='', encoding='utf-8') as csvfile:
+                #            writer = csv.writer(csvfile)
+                #            writer.writerow([line_without_bold, 0])
+                continue
 
         line = clean_text(line) # TODO: Move up and use on append instead of continue
         # Check if the line contains a bold entry word and if so we have found an entry
@@ -189,7 +192,7 @@ def scrapeVolumePage(page_text, all_text, artcl_num, sub_volume_num, model, toke
 
                 if scrape_training_data:
                     if int(artcl_num) % 50 == 0:
-                        with open("training_dataV2.csv", 'a', newline='', encoding='utf-8') as csvfile:
+                        with open("training_dataV40.csv", 'a', newline='', encoding='utf-8') as csvfile:
                             writer = csv.writer(csvfile)
                             writer.writerow([line_without_bold, 4 + len(matched_text)])
 
@@ -285,7 +288,7 @@ def scraper(volume):
     print("Starting scrape for volume " + volume + "...")
 
     model = tf.keras.models.load_model('identify_headword_AI/best_uncleaned_text_headword_length_model.keras')
-    tokenizer = AutoTokenizer.from_pretrained("KB/bert-base-swedish-cased")
+    tokenizer = AutoTokenizer.from_pretrained("KB/bert-base-swedish-cased-ner")
 
     last_scraped_entry_first_letter = 'A'
 
@@ -416,25 +419,6 @@ def scraper(volume):
             # Increment article number
             print(artcl_num + " scraped")
             artcl_num = str(int(artcl_num) + 1).zfill(4)
-            
-
-
-         
-         #TODO: Remove this temp code 
-        #if artcl_num == "0015":
-        #    soup = BeautifulSoup(all_text, 'html.parser')
-        #    cleaned_text = soup.get_text(separator='\n')
-        #    with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
-        #        f.write(cleaned_text)
-        #    break
-
-    # Use BeautifulSoup to clean up the entire text
-    #soup = BeautifulSoup(all_text, 'html.parser')
-    #cleaned_text = soup.get_text(separator='\n')
-
-    # Write the cleaned text to a file
-    #with open("data/scraped_volume" + volume + ".txt", 'w', encoding='utf-8') as f:
-    #    f.write(cleaned_text)
 
     return cleaned_text
 
@@ -519,9 +503,9 @@ def to_json(volume):
 
 # For debugging in vs code 
 if __name__ == "__main__":
-#    scraper("2")
+    scraper("4")
 #    text_formater("2")
 #    to_json("2")
-    scraper("2")
+#    scraper("4")
 #    text_formater("4")
 #    to_json("4")
