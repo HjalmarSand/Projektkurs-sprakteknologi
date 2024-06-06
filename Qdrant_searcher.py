@@ -1,7 +1,8 @@
 from qdrant_client import QdrantClient
 from transformers import AutoModel, AutoTokenizer
 import torch
-import numpy as np
+import logging
+import requests
 
 class QdrantSearcher:
     def __init__(self, settings, limit=1):
@@ -12,7 +13,10 @@ class QdrantSearcher:
         self.qdrant_client = QdrantClient("http://localhost:6333")
         self.threshold = settings["qdrant"]["searcher_threshold"]
         self.limit = limit
-    
+        logging.basicConfig(level=logging.DEBUG)  # Set up logging
+        print("QdrantSearcher initialized:")
+        print(f"Collection: {self.collection_name}")
+
     def encode_text(self, text):
         encoded_inputs = self.tok(text, return_tensors="pt", padding=True, truncation=True, max_length=512)
         with torch.no_grad():
@@ -21,14 +25,39 @@ class QdrantSearcher:
         return embeddings.squeeze().tolist()  # Convert to Python list
     
     def search(self, text: str):
-        vector = self.encode_text(text)  
-        search_result = self.qdrant_client.search(
-        collection_name=self.collection_name,
-        query_vector=vector,    
-        limit=self.limit,
-        with_payload=True
-        )
-        return search_result
-        # Extract the payloads from the search results
-        payloads = [hit.payload for hit in search_result['hits']]  # Ensure correct path to hits and payloads
-        return payloads
+        vector = self.encode_text(text)
+        try:
+            # Custom request handling to bypass Pydantic response parsing issues
+            response = requests.post(
+                f"http://localhost:6333/collections/{self.collection_name}/points/search",
+                json={
+                    "vector": vector,
+                    "limit": self.limit,
+                    "with_payload": True
+                }
+            )
+            response.raise_for_status()
+            search_result = response.json()
+            #logging.debug(f"Qdrant Response: {search_result}")
+            
+            # Extract the payloads from the search results
+            payloads = [hit['payload'] for hit in search_result['result']]
+            return payloads
+        except Exception as e:
+            logging.error(f"Error during search: {e}")
+            return []
+
+# Example usage:
+settings = {
+    "qdrant": {
+        "collection": "collection_volume2",
+        "searcher_threshold": 0.5
+    },
+    "encoder": {
+        "Tokenizer": "KB/bert-base-swedish-cased-ner",
+        "Model": "KB/bert-base-swedish-cased-ner"
+    }
+}
+searcher = QdrantSearcher(settings)
+results = searcher.search("Exempeltext att söka")
+print(results)

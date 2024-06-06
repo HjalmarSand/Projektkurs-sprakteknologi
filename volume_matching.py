@@ -1,6 +1,9 @@
 import json
 import matplotlib.pyplot as plt
 import csv
+import seaborn as sns   
+from sklearn.metrics import confusion_matrix, classification_report
+import random
 from Qdrant_searcher import QdrantSearcher
 
 class EntryMatcher:
@@ -39,48 +42,39 @@ class EntryMatcher:
         i = 0
         for entry in entries:  # Process each entry in the list
             i = i + 1
-            if i == 100: # For testing purposes, remove this line in production
-                break
             print(f"{i} out of {len(entries)}")
             search_results = self.search_entry(entry['text'])
-            score = search_results[0].score
-            if self.score_threshold < score:
-                results.append((entry["entry_id"],search_results[0].payload["entry_id"], score ))
-            if self.score_threshold < score < self.score_threshold + 1:
-                eval_results.append((entry["text"],search_results[0].payload["text"], score )) 
+            results.append((entry["entry_id"],search_results[0]["entry_id"]))
+            eval_results.append((entry["text"],search_results[0]["text"])) 
 
         self.save_results(results, self.output_csv)    
-        self.save_results(eval_results, "csv/match_evaluation_volume2_and_4.csv", eval=True)       
+        self.save_results(eval_results, "csv/match_evaluation_volume4_and_2.csv", eval=True)   #Change path depending on where you want to save the evaluation results    
         return results
 
-    def create_histogram(self, scores, num_matches):
-        """Creates and saves a histogram of the score distribution."""
-        plt.figure(figsize=(10, 6))
-        plt.hist(scores, bins=10, edgecolor='black', weights=[100/num_matches]*len(scores))
-        plt.xlabel('Score Intervals')
-        plt.ylabel('Percentage of Total Entries')
-        plt.title('Score Distribution Histogram')
-        plt.savefig('score_distribution_histogram.png')
-        plt.show()
 
-    def evaluate(self, results):
-        """Evaluates the search results and provides basic statistics."""
-        num_matches = len(results)
-        if num_matches == 0:
-            print("No matches found.")
-            return
+    def select_random_matches(self, file_path, sample_size=100):
+        """Randomly select a sample of matches."""
+        with open(file_path, 'r', encoding='utf-8') as file:
+            matches = csv.reader(file)
+        
+            matches = list(matches)
 
-        total_score = sum(result[2] for result in results)
-        avg_score = total_score / num_matches
+            pairs = [(matches[i], matches[i+1]) for i in range(0, len(matches), 3)] #There is a whitespace between each pair of entries
 
-        scores = [result[2] for result in results]
+            random.shuffle(pairs)
+        shuffled_lst = [elem for pair in pairs for elem in pair]
+        return pairs[:sample_size]
 
-        print(f"Number of matches: {num_matches}")
-        print(f"Average score: {avg_score:.2f}")
-
-        # Create histogram
-        self.create_histogram(scores, num_matches)
-        return None
+    def manual_evaluation(self,matches):
+        """Manually evaluate the matches and collect the results."""
+        correct_matches = 0.0
+        for match in matches:
+            print("\nEntry 1:\n", match[0])
+            print("\nEntry 2:\n", match[1])
+            label = input("Are these entries correctly matched? (y/n): ").strip().lower()
+            correct = 1 if label == 'y' else 0
+            correct_matches += correct
+        return results/len(matches)
     
     def run(self):
         results = self.search_json_file()
@@ -92,4 +86,8 @@ if __name__ == "__main__":
     with open('settings.json') as f:
         config = json.load(f)[0]
     matcher = EntryMatcher(config)
-    results = matcher.run()
+    #results = matcher.run()
+
+    #For evaluation
+    results = matcher.manual_evaluation(matcher.select_random_matches("csv/match_evaluation_volume2_and_4.csv", sample_size=100))
+    print(f"Accuracy: {results}")

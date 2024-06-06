@@ -66,14 +66,14 @@ class QdrantUploader:
                 points=[point]
             )
                     
-        return "Upload complete"
+        return "Upload complete of volume " + entry['volume']
     
     def delete_collection(self):
         response = self.client.http.collections_api.get_collections()
         collections = response.result.collections
         if collections:
             print("Current collections in Qdrant:")
-            for collection in collections:
+            for collection in collections:  
                 print(f"Collection Name: {collection.name}")
             print(" ")
             print("Which collection would you like to delete?")
