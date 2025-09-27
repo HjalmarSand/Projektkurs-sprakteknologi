@@ -1,4 +1,3 @@
-# Projektkurs-sprakteknologi
 
 How to run Qdrant:
 docker pull qdrant/qdrant
